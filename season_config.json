@@ -1,0 +1,31 @@
+{
+  "season_name": "REBUILT 2026",
+  "field_dimensions_meters": {
+    "length": 16.5,
+    "width": 8.2
+  },
+  "video_layout": {
+    "top_crop_rel": 0.75,
+    "imgsz": 416,
+    "detect_every_n": 2
+  },
+  "models": {
+    "robot_model": "best.pt",
+    "onnx_model": "best.onnx",
+    "tracker_config": "bytetrack.yaml"
+  },
+  "zones": {
+    "blue_auto_zone": [[0.0, 0.0], [4.5, 0.0], [4.5, 8.2], [0.0, 8.2]],
+    "red_auto_zone": [[12.0, 0.0], [16.5, 0.0], [16.5, 8.2], [12.0, 8.2]],
+    "blue_scoring_zone": [[0.0, 1.5], [3.2, 1.5], [3.2, 6.7], [0.0, 6.7]],
+    "red_scoring_zone": [[13.3, 1.5], [16.5, 1.5], [16.5, 6.7], [13.3, 6.7]],
+    "blue_protected_zone": [[0.0, 0.0], [2.2, 0.0], [2.2, 3.0], [0.0, 3.0]],
+    "red_protected_zone": [[14.3, 5.2], [16.5, 5.2], [16.5, 8.2], [14.3, 8.2]]
+  },
+  "rules": {
+    "auto_duration_seconds": 15.0,
+    "match_duration_seconds": 150.0,
+    "pinning_distance_meters": 1.0,
+    "foul_zone_stay_seconds": 3.0
+  }
+}

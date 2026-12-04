@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SCOUTSOWRD — FRC Autonomous Scouting System</title>
+    <link rel="icon" type="image/png" href="/static/logo.png" />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="ambient-bg"></div>
+
+    <div class="app-shell">
+      <!-- Persistent Sidebar -->
+      <aside class="sidebar glass-panel">
+        <div class="brand-block">
+          <div
+            class="team-logo"
+            aria-label="SCOUTSOWRD Logo"
+            style="
+              background-color: #012265;
+              border: 1.5px solid #d4af37;
+              border-radius: 10px;
+              padding: 5px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 46px;
+              height: 46px;
+              flex-shrink: 0;
+            "
+          >
+            <img
+              src="/static/logo.png"
+              alt="SCOUTSOWRD"
+              style="width: 100%; height: 100%; object-fit: contain"
+            />
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">SCOUTSOWRD</span>
+            <span class="brand-sub" id="sidebarSeason">REBUILT 2026</span>
+          </div>
+        </div>
+
+        <nav class="nav-links" id="navLinks">
+          <button class="nav-btn active" data-page="home">
+            <span class="nav-icon">⌂</span>
+            <span class="nav-label">Home</span>
+          </button>
+          <button class="nav-btn" data-page="dashboard">
+            <span class="nav-icon">◫</span>
+            <span class="nav-label">Dashboard</span>
+          </button>
+          <button class="nav-btn" data-page="live">
+            <span class="nav-icon">◉</span>
+            <span class="nav-label">Live Matches</span>
+          </button>
+          <button class="nav-btn" data-page="strategy">
+            <span class="nav-icon">✦</span>
+            <span class="nav-label">AI Strategy Bot</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="status-row">
+            <span class="status-dot" id="wsDot"></span>
+            <span id="wsStatusText">Connecting...</span>
+          </div>
+          <div class="status-row">
+            <span class="status-dot ok" id="engineDot"></span>
+            <span id="engineStatusText">CV Engine Ready</span>
+          </div>
+          <div class="perf-selector">
+            <label for="perfSelect">Hardware Mode</label>
+            <select id="perfSelect">
+              <option value="auto">Auto (Adaptive)</option>
+              <option value="eco">Eco (Weak CPU)</option>
+              <option value="balanced">Balanced</option>
+              <option value="high">High (GPU)</option>
+            </select>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="main-content">
+        <!-- 1. HOME PAGE -->
+        <section class="page active" id="page-home">
+          <div class="home-hero glass-panel">
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                margin-bottom: 10px;
+              "
+            >
+              <div
+                style="
+                  background-color: #012265;
+                  border: 2px solid #d4af37;
+                  border-radius: 14px;
+                  padding: 8px;
+                  width: 64px;
+                  height: 64px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                "
+              >
+                <img
+                  src="/static/logo.png"
+                  alt="SCOUTSOWRD"
+                  style="width: 100%; height: 100%; object-fit: contain"
+                />
+              </div>
+              <div>
+                <div class="hero-badge">
+                  SCOUTSOWRD • SEASON <span id="heroSeason">REBUILT 2026</span>
+                </div>
+                <h1 style="margin-top: 4px">
+                  SCOUTSOWRD — Autonomous FRC Scouting Platform
+                </h1>
+              </div>
+            </div>
+            <p class="hero-desc">
+              Real-time computer vision tracking, automatic match timer OCR
+              synchronization, 2D homography field projection, automated foul
+              &amp; mobility telemetry, and evidence-backed alliance strategy —
+              running 100% locally.
+            </p>
+            <div class="hero-actions">
+              <button class="btn-primary" id="btnHeroNewMatch">
+                + Start New Match
+              </button>
+              <button class="btn-secondary" id="btnHeroDashboard">
+                Open Dashboard
+              </button>
+            </div>
+            <div class="hero-status-strip">
+              <div class="mini-stat">
+                <span class="mini-label">Local Processing</span>
+                <span class="mini-val" id="homeHardwareVal">Detecting...</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">2D Homography</span>
+                <span class="mini-val" id="homeCalibVal">Checking...</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Recorded Matches</span>
+                <span class="mini-val" id="homeMatchCount">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="home-recent glass-panel">
+            <div class="section-header">
+              <h2>Recent Recorded Matches</h2>
+              <button class="btn-ghost" data-nav-target="dashboard">
+                View All History →
+              </button>
+            </div>
+            <div id="homeRecentList" class="recent-list">
+              <div class="empty-state">
+                No recorded matches yet. Click
+                <strong>Start New Match</strong> to configure and analyze your
+                first match.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. DASHBOARD PAGE -->
+        <section class="page" id="page-dashboard">
+          <div class="page-header">
+            <div>
+              <h1>SCOUTSOWRD Analytics Dashboard</h1>
+              <p class="page-sub">
+                Empirical telemetry aggregated from locally saved matches
+              </p>
+            </div>
+            <button class="btn-primary" id="btnDashNewMatch">
+              + New Match
+            </button>
+          </div>
+
+          <div class="kpi-grid" id="dashKpiGrid">
+            <div class="kpi-card glass-panel">
+              <span class="kpi-label">Matches Recorded</span
+              ><span class="kpi-val" id="kpiMatches">0</span>
+            </div>
+            <div class="kpi-card glass-panel">
+              <span class="kpi-label">Teams Analyzed</span
+              ><span class="kpi-val" id="kpiTeams">0</span>
+            </div>
+            <div class="kpi-card glass-panel">
+              <span class="kpi-label">Robots Tracked</span
+              ><span class="kpi-val" id="kpiRobots">0</span>
+            </div>
+            <div class="kpi-card glass-panel">
+              <span class="kpi-label">Scouting Events</span
+              ><span class="kpi-val" id="kpiEvents">0</span>
+            </div>
+            <div class="kpi-card glass-panel">
+              <span class="kpi-label">Current Event Matches</span
+              ><span class="kpi-val" id="kpiEventMatches">0</span>
+            </div>
+          </div>
+
+          <div id="dashEmptyState" class="glass-panel empty-state-large">
+            <h3>No Scouting Data Recorded Yet</h3>
+            <p>
+              All statistics on this dashboard are generated strictly from real
+              recorded matches. Configure and run a match in
+              <strong>Live Matches</strong> to populate team comparisons,
+              discipline metrics, and field heatmaps.
+            </p>
+            <button class="btn-primary" id="btnEmptyGoLive">
+              Configure First Match
+            </button>
+          </div>
+
+          <div id="dashDataContainer" class="hidden">
+            <div class="glass-panel panel-pad" style="margin-bottom: 16px">
+              <div class="section-header">
+                <h2>Team Performance Analytics Charts</h2>
+                <span class="pill">CV Telemetry Comparison</span>
+              </div>
+              <div class="dash-two-col">
+                <div class="field-canvas-wrap" style="padding: 10px">
+                  <canvas
+                    id="teamDistanceChart"
+                    width="520"
+                    height="220"
+                  ></canvas>
+                </div>
+                <div class="field-canvas-wrap" style="padding: 10px">
+                  <canvas
+                    id="teamDisciplineChart"
+                    width="520"
+                    height="220"
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="dash-two-col">
+              <div class="glass-panel panel-pad">
+                <div class="section-header">
+                  <h2>Saved Match History</h2>
+                  <input
+                    type="text"
+                    id="matchSearchInput"
+                    class="glass-input"
+                    placeholder="Filter by match # or team..."
+                  />
+                </div>
+                <div class="table-wrap">
+                  <table class="glass-table" id="matchesTable">
+                    <thead>
+                      <tr>
+                        <th>Match</th>
+                        <th>Blue Alliance</th>
+                        <th>Red Alliance</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Verification</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="glass-panel panel-pad">
+                <div class="section-header">
+                  <h2>Team Telemetry Comparison</h2>
+                </div>
+                <div class="table-wrap">
+                  <table class="glass-table" id="teamsTable">
+                    <thead>
+                      <tr>
+                        <th>Team</th>
+                        <th>Matches</th>
+                        <th>Avg Travel (m)</th>
+                        <th>Avg Speed</th>
+                        <th>CV Fouls/M</th>
+                        <th>Discipline</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="glass-panel panel-pad"
+              id="matchDetailDrawer"
+              style="margin-top: 16px"
+            >
+              <div class="section-header">
+                <h2 id="detailTitle">
+                  Select a saved match above to inspect full robot breakdown
+                  &amp; heatmap
+                </h2>
+                <div
+                  id="heatmapControls"
+                  class="hidden"
+                  style="display: flex; gap: 10px; align-items: center"
+                >
+                  <label
+                    for="heatmapRobotSelect"
+                    class="muted"
+                    style="margin: 0"
+                    >Robot Heatmap:</label
+                  >
+                  <select
+                    id="heatmapRobotSelect"
+                    class="glass-input"
+                    style="min-width: 190px"
+                  ></select>
+                </div>
+              </div>
+              <div id="detailBody" class="detail-grid"></div>
+              <div
+                id="detailHeatmapWrap"
+                class="hidden"
+                style="margin-top: 16px"
+              >
+                <div class="field-canvas-wrap">
+                  <canvas
+                    id="detailHeatmapCanvas"
+                    width="825"
+                    height="410"
+                  ></canvas>
+                </div>
+                <div
+                  id="detailHeatmapLegend"
+                  class="muted"
+                  style="margin-top: 6px; font-size: 0.85rem"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. LIVE MATCHES PAGE -->
+        <section class="page" id="page-live">
+          <div class="page-header">
+            <div>
+              <h1>Live Match Scouting Workstation</h1>
+              <p class="page-sub" id="liveSubHeader">
+                Pre-match configuration required before tracking
+              </p>
+            </div>
+            <div class="header-actions" style="display: flex; gap: 10px">
+              <button class="btn-secondary" id="btnOpenCalibModal">
+                ⌖ Calibrate 2D Field
+              </button>
+              <button class="btn-secondary" id="btnOpenConfigModal">
+                Configure New Match
+              </button>
+            </div>
+          </div>
+
+          <!-- 50% / 50% Workstation Split -->
+          <div class="live-split">
+            <!-- LEFT PANEL (50%): Video & Match Telemetry -->
+            <div class="live-col glass-panel">
+              <div class="panel-topbar">
+                <div class="match-badges">
+                  <span class="badge-gold" id="liveMatchBadge">NO MATCH</span>
+                  <span class="badge-phase" id="livePhaseBadge">PRE-MATCH</span>
+                  <span
+                    class="timer-display"
+                    id="liveTimer"
+                    title="Synced from best.pt timer detection"
+                    >--:--</span
+                  >
+                </div>
+                <div class="telemetry-pills">
+                  <span class="pill" id="liveTimerSourcePill">Timer: Auto</span>
+                  <span class="pill" id="liveFpsPill">0.0 FPS</span>
+                  <span class="pill" id="liveConfPill">Conf: 0%</span>
+                </div>
+              </div>
+
+              <div class="alliance-banner">
+                <div class="alliance-strip blue">
+                  <strong>BLUE:</strong> <span id="liveBlueList">—</span>
+                </div>
+                <div class="alliance-strip red">
+                  <strong>RED:</strong> <span id="liveRedList">—</span>
+                </div>
+              </div>
+
+              <div class="video-stage" id="videoStage">
+                <img id="liveVideoImg" alt="Live Match Feed" class="hidden" />
+                <div id="videoPlaceholder" class="video-placeholder">
+                  <p>
+                    Configure the 6 participating teams and starting positions
+                    to initialize live CV tracking.
+                  </p>
+                  <button class="btn-primary" id="btnStageConfigure">
+                    + Configure Match
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-bar">
+                <button class="btn-primary" id="btnStartMatch" disabled>
+                  ▶ Start
+                </button>
+                <button class="btn-secondary" id="btnPauseMatch" disabled>
+                  ❚❚ Pause
+                </button>
+                <button class="btn-secondary" id="btnResumeMatch" disabled>
+                  ↻ Resume
+                </button>
+                <button class="btn-danger" id="btnStopMatch" disabled>
+                  ■ Stop &amp; Save
+                </button>
+              </div>
+
+              <div class="event-feed">
+                <div class="feed-title">
+                  Detected Scouting Events (Synced with Match Timer)
+                </div>
+                <div id="liveEventsList" class="feed-items">
+                  <div class="muted">No events detected yet.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT PANEL (50%): Interactive 2D FRC Field Map -->
+            <div class="live-col glass-panel">
+              <div class="panel-topbar">
+                <span class="panel-title"
+                  >Interactive 2D FRC Field (16.5m × 8.2m)</span
+                >
+                <div class="layer-tabs" id="fieldLayerTabs">
+                  <button class="layer-btn active" data-layer="live">
+                    Live
+                  </button>
+                  <button class="layer-btn" data-layer="trails">
+                    Trajectories
+                  </button>
+                  <button class="layer-btn" data-layer="heatmap">
+                    Density
+                  </button>
+                  <button class="layer-btn" data-layer="events">Events</button>
+                </div>
+              </div>
+
+              <div class="field-canvas-wrap">
+                <canvas id="frcFieldCanvas" width="825" height="410"></canvas>
+              </div>
+
+              <div class="robot-inspector" id="robotInspector">
+                <div class="muted">
+                  Click any robot on the 2D field to inspect live telemetry and
+                  position metrics.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. AI STRATEGY BOT PAGE -->
+        <section class="page" id="page-strategy">
+          <div class="page-header">
+            <div>
+              <h1>SCOUTSOWRD AI Strategy Workstation</h1>
+              <p class="page-sub">
+                Evidence-grounded tactical recommendations and field paths from
+                stored scouting telemetry
+              </p>
+            </div>
+          </div>
+
+          <div class="strategy-setup glass-panel panel-pad">
+            <div class="strategy-form-grid">
+              <div>
+                <label>Our Alliance</label>
+                <select id="stratOurAlliance" class="glass-input">
+                  <option value="blue">Blue Alliance</option>
+                  <option value="red">Red Alliance</option>
+                </select>
+              </div>
+              <div>
+                <label>Our 3 Teams (comma separated)</label>
+                <input
+                  type="text"
+                  id="stratOurTeams"
+                  class="glass-input"
+                  placeholder="e.g. 254, 1678, 118"
+                />
+              </div>
+              <div>
+                <label>Opposing 3 Teams (comma separated)</label>
+                <input
+                  type="text"
+                  id="stratOppTeams"
+                  class="glass-input"
+                  placeholder="e.g. 1323, 2056, 2910"
+                />
+              </div>
+              <div class="align-end">
+                <button class="btn-primary" id="btnGenerateStrategy">
+                  Generate Strategy
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="strategy-split">
+            <div class="glass-panel panel-pad">
+              <div class="section-header">
+                <h2>Tactical Briefing</h2>
+                <span class="pill" id="stratEpistemicBadge"
+                  >Awaiting Input</span
+                >
+              </div>
+              <div id="strategyBriefingBody" class="strategy-body">
+                <div class="empty-state">
+                  Enter your alliance and opposing alliance team numbers above
+                  to generate an evidence-backed strategy report and drawn field
+                  routes.
+                </div>
+              </div>
+
+              <div class="chat-box">
+                <div class="chat-messages" id="stratChatMessages"></div>
+                <div class="chat-input-row">
+                  <input
+                    type="text"
+                    id="stratChatInput"
+                    class="glass-input"
+                    placeholder="Ask: Which robot is strongest in auto? What are opponent weaknesses?"
+                  />
+                  <button class="btn-primary" id="btnSendChat">Ask</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel panel-pad">
+              <div class="section-header">
+                <h2>Visual Strategy Map &amp; Tactical Paths (2D Field)</h2>
+              </div>
+              <div class="field-canvas-wrap">
+                <canvas
+                  id="strategyFieldCanvas"
+                  width="825"
+                  height="410"
+                ></canvas>
+              </div>
+              <div id="strategyOverlayNotes" class="overlay-notes"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- PRE-MATCH CONFIGURATION MODAL -->
+    <div class="modal-backdrop hidden" id="configModal">
+      <div class="modal-card glass-panel">
+        <div class="section-header">
+          <h2>New Match Configuration (Mandatory)</h2>
+          <button class="btn-ghost" id="btnCloseConfigModal">✕</button>
+        </div>
+
+        <div class="modal-grid">
+          <div class="form-section">
+            <h3>1. Match &amp; Video Source</h3>
+            <div class="form-row">
+              <div>
+                <label>Match Number *</label>
+                <input
+                  type="text"
+                  id="cfgMatchNum"
+                  class="glass-input"
+                  placeholder="e.g. Q12"
+                />
+              </div>
+              <div>
+                <label>Event Name</label>
+                <input
+                  type="text"
+                  id="cfgEventName"
+                  class="glass-input"
+                  placeholder="e.g. Israel District #1"
+                />
+              </div>
+            </div>
+            <div class="form-row">
+              <div>
+                <label>FRC Season</label>
+                <input
+                  type="text"
+                  id="cfgSeason"
+                  class="glass-input"
+                  value="REBUILT 2026"
+                />
+              </div>
+              <div>
+                <label>Video File Path / Camera Index</label>
+                <input
+                  type="text"
+                  id="cfgVideoSource"
+                  class="glass-input"
+                  value="input.mp4"
+                />
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="file-upload-label">
+                Or Upload Match Video (.mp4):
+                <input type="file" id="cfgVideoUpload" accept="video/*" />
+              </label>
+            </div>
+
+            <h3>2. Participating Teams (Manual Entry)</h3>
+            <div class="alliances-inputs">
+              <div class="alliance-box blue">
+                <h4>Blue Alliance</h4>
+                <input
+                  type="number"
+                  id="blueTeam1"
+                  class="glass-input team-in"
+                  placeholder="Blue 1 Team #"
+                />
+                <input
+                  type="number"
+                  id="blueTeam2"
+                  class="glass-input team-in"
+                  placeholder="Blue 2 Team #"
+                />
+                <input
+                  type="number"
+                  id="blueTeam3"
+                  class="glass-input team-in"
+                  placeholder="Blue 3 Team #"
+                />
+              </div>
+              <div class="alliance-box red">
+                <h4>Red Alliance</h4>
+                <input
+                  type="number"
+                  id="redTeam1"
+                  class="glass-input team-in"
+                  placeholder="Red 1 Team #"
+                />
+                <input
+                  type="number"
+                  id="redTeam2"
+                  class="glass-input team-in"
+                  placeholder="Red 2 Team #"
+                />
+                <input
+                  type="number"
+                  id="redTeam3"
+                  class="glass-input team-in"
+                  placeholder="Red 3 Team #"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>3. Assign Starting Positions on 2D Field</h3>
+            <p class="muted">
+              Select a robot slot below, then click its starting position on the
+              2D field:
+            </p>
+            <div class="slot-selector" id="startSlotSelector">
+              <button type="button" class="slot-btn blue active" data-slot="1">
+                Blue 1
+              </button>
+              <button type="button" class="slot-btn blue" data-slot="2">
+                Blue 2
+              </button>
+              <button type="button" class="slot-btn blue" data-slot="3">
+                Blue 3
+              </button>
+              <button type="button" class="slot-btn red" data-slot="4">
+                Red 1
+              </button>
+              <button type="button" class="slot-btn red" data-slot="5">
+                Red 2
+              </button>
+              <button type="button" class="slot-btn red" data-slot="6">
+                Red 3
+              </button>
+            </div>
+            <div class="field-canvas-wrap">
+              <canvas id="setupFieldCanvas" width="660" height="328"></canvas>
+            </div>
+            <div id="cfgErrorMsg" class="error-banner hidden"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btnCancelConfig">Cancel</button>
+          <button class="btn-primary" id="btnConfirmConfig">
+            Confirm &amp; Initialize Tracking
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOMOGRAPHY CALIBRATION MODAL -->
+    <div class="modal-backdrop hidden" id="calibModal">
+      <div class="modal-card glass-panel">
+        <div class="section-header">
+          <h2>2D Field Homography Calibration</h2>
+          <button class="btn-ghost" id="btnCloseCalibModal">✕</button>
+        </div>
+        <p class="muted" style="margin-bottom: 10px">
+          Click the <strong>4 outer corners</strong> of the playable field
+          carpet in exact order: <strong>1. Top-Left (Blue)</strong> →
+          <strong>2. Top-Right (Red)</strong> →
+          <strong>3. Bottom-Right (Red)</strong> →
+          <strong>4. Bottom-Left (Blue)</strong>.
+        </p>
+        <div class="form-row" style="align-items: end">
+          <div>
+            <label>Video Source for Frame Capture</label>
+            <input
+              type="text"
+              id="calibVideoPath"
+              class="glass-input"
+              value="input.mp4"
+            />
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button class="btn-secondary" id="btnLoadCalibFrame">
+              Load Frame
+            </button>
+            <button class="btn-secondary" id="btnResetCalibPoints">
+              Reset Points
+            </button>
+          </div>
+        </div>
+        <div class="field-canvas-wrap" style="margin-top: 10px">
+          <canvas id="calibCanvas" width="960" height="405"></canvas>
+        </div>
+        <div id="calibStatusLabel" class="muted" style="margin-top: 8px">
+          Points selected: 0 / 4
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btnCancelCalib">Cancel</button>
+          <button class="btn-primary" id="btnSaveCalib" disabled>
+            Save 2D Calibration
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
