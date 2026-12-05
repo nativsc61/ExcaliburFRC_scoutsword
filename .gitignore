@@ -1,0 +1,12 @@
+
+dist/
+build/
+*.exe
+*.spec
+
+*.dll
+firebase_key.json
+*.db-shm
+*.db-wal
+
+firebase_key.json

@@ -1,10 +1,14 @@
 import asyncio
 import base64
+import gc
 import json
 import os
 import re
 import shutil
+import sys
 import time
+import traceback
+from pathlib import Path
 from typing import Any
 
 import cv2
@@ -19,26 +23,53 @@ from database import ScoutingDatabase
 from homography_utils import compute_homography, load_homography, pixel_to_field_2d
 from scout_engine import PinningDetector, StrategyAdvisor, ZoneEngine
 
+BUNDLE_DIR = Path(
+    os.environ.get("SCOUTSOWRD_BUNDLE_DIR")
+    or getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
+)
+APP_DIR = Path(
+    os.environ.get("SCOUTSOWRD_APP_DIR")
+    or (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent)
+)
+
+STATIC_DIR = BUNDLE_DIR / "static"
+UPLOADS_DIR = APP_DIR / "uploads"
+HOMOGRAPHY_PATH = APP_DIR / "homography_config.json"
+
+
+def _resolve_resource(rel_name: str) -> str:
+    p = Path(rel_name)
+    if p.is_absolute() and p.exists():
+        return str(p)
+    for base in (APP_DIR, BUNDLE_DIR):
+        cand = base / rel_name
+        if cand.exists():
+            return str(cand)
+    return str(BUNDLE_DIR / rel_name)
+
+
+if not HOMOGRAPHY_PATH.exists() and (BUNDLE_DIR / "homography_config.json").exists():
+    try:
+        shutil.copy2(BUNDLE_DIR / "homography_config.json", HOMOGRAPHY_PATH)
+    except Exception:
+        pass
+
 
 try:
-    import pytesseract
+    import pytesseract  # type: ignore
     HAS_TESSERACT = True
 except ImportError:
+    pytesseract = None
     HAS_TESSERACT = False
 
 try:
-    import easyocr
-    _EASY_READER = easyocr.Reader(["en"], gpu=False, verbose=False)
+    from rapidocr_onnxruntime import RapidOCR  # type: ignore
+    _RAPID_OCR = RapidOCR()
 except Exception:
-    _EASY_READER = None
+    _RAPID_OCR = None
 
 
 class MatchTimerOCR:
-    """
-    קורא את השעון מתוך תיבת ה-timer שזוהתה ע"י best.pt וממיר את הספירה לאחור של FRC
-    לזמן מקצה רציף (0-150 שניות) ולשלב המקצה (AUTONOMOUS / TELEOP / ENDGAME).
-    """
-
     def __init__(self, auto_duration: float = 15.0, teleop_duration: float = 135.0):
         self.auto_duration = auto_duration
         self.teleop_duration = teleop_duration
@@ -46,39 +77,41 @@ class MatchTimerOCR:
         self.seen_teleop_high = False
         self.last_raw_text: str | None = None
         self.last_elapsed_sec: float | None = None
+        self.last_phase: str | None = None
 
     @staticmethod
-    def _preprocess(crop: np.ndarray) -> np.ndarray:
-        up = cv2.resize(crop, None, fx=3.0, fy=3.0, interpolation=cv2.INTER_CUBIC)
+    def _build_variants(crop: np.ndarray) -> list[np.ndarray]:
+        up = cv2.resize(crop, None, fx=4.0, fy=4.0, interpolation=cv2.INTER_CUBIC)
         gray = cv2.cvtColor(up, cv2.COLOR_BGR2GRAY)
-        _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        # וידוא טקסט כהה על רקע בהיר עבור OCR
-        if np.mean(thresh) < 127:
-            thresh = cv2.bitwise_not(thresh)
-        return thresh
+        _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        inv = cv2.bitwise_not(otsu)
+        return [up, otsu, inv]
+
+    def _ocr_single(self, img: np.ndarray) -> str:
+        if _RAPID_OCR is not None:
+            result, _ = _RAPID_OCR(img)
+            if result:
+                return "".join(str(item[1]) for item in result).strip()
+        elif HAS_TESSERACT and pytesseract is not None:
+            cfg = "--psm 7 -c tessedit_char_whitelist=0123456789:"
+            return str(pytesseract.image_to_string(img, config=cfg)).strip()
+        return ""
 
     def read_timer(self, crop: np.ndarray | None) -> tuple[str | None, float | None, str | None]:
         if crop is None or crop.size == 0:
-            return self.last_raw_text, self.last_elapsed_sec, None
+            return self.last_raw_text, self.last_elapsed_sec, self.last_phase
 
-        proc = self._preprocess(crop)
-        raw_str = ""
+        for variant in self._build_variants(crop):
+            raw_str = self._ocr_single(variant)
+            parsed = self._parse_frc_clock(raw_str)
+            if parsed is not None:
+                display_clock, elapsed, phase = parsed
+                self.last_raw_text = display_clock
+                self.last_elapsed_sec = elapsed
+                self.last_phase = phase
+                return display_clock, elapsed, phase
 
-        if _EASY_READER is not None:
-            res = _EASY_READER.readtext(proc, allowlist="0123456789:", detail=0)
-            raw_str = "".join(res).strip()
-        elif HAS_TESSERACT:
-            cfg = "--psm 7 -c tessedit_char_whitelist=0123456789:"
-            raw_str = pytesseract.image_to_string(proc, config=cfg).strip()
-
-        parsed = self._parse_frc_clock(raw_str)
-        if parsed is not None:
-            display_clock, elapsed, phase = parsed
-            self.last_raw_text = display_clock
-            self.last_elapsed_sec = elapsed
-            return display_clock, elapsed, phase
-
-        return self.last_raw_text, self.last_elapsed_sec, None
+        return self.last_raw_text, self.last_elapsed_sec, self.last_phase
 
     def _parse_frc_clock(self, text: str) -> tuple[str, float, str] | None:
         cleaned = re.sub(r"[^0-9:]", "", text)
@@ -107,10 +140,9 @@ class MatchTimerOCR:
         rem_sec = mins * 60 + secs
         display_clock = f"{mins}:{secs:02d}"
 
-        if rem_sec > 15:
+        if rem_sec > int(self.auto_duration):
             self.seen_teleop_high = True
 
-        # פיענוח שלב FRC: 0:15->0:00 באוטונומי (לפני שהופיע שעון 2:15), ואז 2:15->0:00 בטלאופ
         if not self.seen_teleop_high and rem_sec <= int(self.auto_duration):
             elapsed = max(0.0, self.auto_duration - rem_sec)
             phase = "AUTONOMOUS"
@@ -122,13 +154,13 @@ class MatchTimerOCR:
 
 
 app = FastAPI(title="SCOUTSOWRD — FRC Autonomous Scouting System")
-os.makedirs("static", exist_ok=True)
-os.makedirs("uploads", exist_ok=True)
-app.mount("/static", StaticFiles(directory="static"), name="static")
+os.makedirs(STATIC_DIR, exist_ok=True)
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 db = ScoutingDatabase("scouting_data.db")
 
-with open("season_config.json", "r", encoding="utf-8") as f:
+with open(_resolve_resource("season_config.json"), "r", encoding="utf-8") as f:
     SEASON_CFG = json.load(f)
 
 
@@ -144,6 +176,8 @@ class MatchConfigRequest(BaseModel):
 
 class HomographyCalibRequest(BaseModel):
     image_points: list[list[float]]
+    image_width: int | None = None
+    image_height: int | None = None
 
 
 class StrategyRequest(BaseModel):
@@ -160,11 +194,26 @@ class SessionManager:
         self.state: str = "idle"
         self.performance_mode: str = "auto"
         self.tracker: TopCamBumperTracker | None = None
-        self.h_matrix: np.ndarray | None = load_homography("homography_config.json")
+        self.h_matrix: np.ndarray | None = load_homography(str(HOMOGRAPHY_PATH))
+        self.calib_dims: tuple[int, int] | None = self._load_calib_dims()
         self.clients: set[WebSocket] = set()
         self.task: asyncio.Task | None = None
         self.latest_snapshot: dict[str, Any] = self._empty_snapshot()
         self.last_top_frame: np.ndarray | None = None
+
+    @staticmethod
+    def _load_calib_dims() -> tuple[int, int] | None:
+        if HOMOGRAPHY_PATH.exists():
+            try:
+                with open(HOMOGRAPHY_PATH, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                w = int(data.get("image_width", 0))
+                h = int(data.get("image_height", 0))
+                if w > 0 and h > 0:
+                    return (w, h)
+            except Exception:
+                pass
+        return None
 
     def _empty_snapshot(self) -> dict[str, Any]:
         return {
@@ -188,17 +237,20 @@ class SessionManager:
 
     def get_engine_info(self) -> dict[str, Any]:
         if self.tracker is None:
+            model_name = SEASON_CFG.get("models", {}).get("robot_model", "best.pt")
+            tracker_name = SEASON_CFG.get("models", {}).get("tracker_config", "bytetrack.yaml")
             self.tracker = TopCamBumperTracker(
-                model_path=SEASON_CFG.get("models", {}).get("robot_model", "best.pt"),
-                tracker_cfg=SEASON_CFG.get("models", {}).get("tracker_config", "bytetrack.yaml"),
+                model_path=_resolve_resource(model_name),
+                tracker_cfg=tracker_name,
                 imgsz=int(SEASON_CFG.get("video_layout", {}).get("imgsz", 416)),
                 top_crop_rel=float(SEASON_CFG.get("video_layout", {}).get("top_crop_rel", 0.75)),
                 performance_mode=self.performance_mode,
             )
         return {
-            "hardware": "CUDA GPU" if self.tracker.use_cuda else "CPU Low-Spec Mode",
+            "hardware": "CUDA GPU" if self.tracker.use_cuda else "CPU Mode",
             "model_loaded": self.tracker.model_available,
             "timer_class_detected": len(self.tracker.timer_cls_ids) > 0,
+            "db_mode": "Cloud Firebase (מסונכרן)" if db.use_firebase else f"SQLite ({db.firebase_error or 'Fallback'})",
             "performance_mode": self.performance_mode,
             "calibrated": self.h_matrix is not None,
             "season": SEASON_CFG.get("season_name", "REBUILT 2026"),
@@ -220,6 +272,7 @@ class SessionManager:
         self.active_match_id = match_id
         self.match_config = cfg
         self.state = "configured"
+        self.last_top_frame = None
         self.get_engine_info()
         assert self.tracker is not None
         self.tracker.id_mgr = type(self.tracker.id_mgr)()
@@ -233,7 +286,7 @@ session = SessionManager()
 
 @app.get("/")
 async def index():
-    return FileResponse("static/index.html")
+    return FileResponse(str(STATIC_DIR / "index.html"))
 
 
 @app.get("/api/status")
@@ -257,10 +310,10 @@ async def set_performance_mode(mode: str):
 @app.post("/api/upload-video")
 async def upload_video(file: UploadFile = File(...)):
     safe_name = os.path.basename(file.filename or "match_video.mp4")
-    dest_path = os.path.join("uploads", safe_name)
+    dest_path = UPLOADS_DIR / safe_name
     with open(dest_path, "wb") as out:
         shutil.copyfileobj(file.file, out)
-    return {"video_source": dest_path}
+    return {"video_source": str(dest_path)}
 
 
 @app.post("/api/matches/configure")
@@ -284,6 +337,10 @@ async def configure_new_match(req: MatchConfigRequest):
     if session.task and not session.task.done():
         session.state = "idle"
         session.task.cancel()
+        try:
+            await session.task
+        except Exception:
+            pass
 
     match_id = db.create_match(
         match_number=req.match_number,
@@ -309,6 +366,13 @@ async def configure_new_match(req: MatchConfigRequest):
     return {"match_id": match_id, "state": session.state}
 
 
+def _open_video_source(video_source: str) -> cv2.VideoCapture:
+    if str(video_source).isdigit():
+        return cv2.VideoCapture(int(video_source))
+    resolved = _resolve_resource(video_source) if not os.path.exists(video_source) else video_source
+    return cv2.VideoCapture(resolved)
+
+
 async def _run_cv_loop():
     assert session.match_config is not None
     assert session.active_match_id is not None
@@ -319,8 +383,7 @@ async def _run_cv_loop():
     tracker = session.tracker
 
     video_source = cfg["video_source"]
-    src: int | str = int(video_source) if str(video_source).isdigit() else video_source
-    cap = cv2.VideoCapture(src)
+    cap = _open_video_source(video_source)
     if not cap.isOpened():
         db.update_match_status(match_id, status="error", processing_status="video_open_failed")
         session.state = "idle"
@@ -352,7 +415,7 @@ async def _run_cv_loop():
     if not native_fps or native_fps <= 1.0 or native_fps > 120.0:
         native_fps = 30.0
 
-    detect_every_n = tracker.recommended_stride
+    detect_every_n = max(2 if not tracker.use_cuda else 1, tracker.recommended_stride)
     db.update_match_status(match_id, status="running", processing_status="active")
 
     slot_meta: dict[int, dict[str, Any]] = {}
@@ -360,7 +423,7 @@ async def _run_cv_loop():
         (i + 4, t, "red") for i, t in enumerate(cfg["red_teams"])
     ]
     for slot, team_num, alliance in all_six:
-        sp = cfg["starting_positions"].get(str(slot), {"x": 2.0 if alliance == "blue" else 14.5, "y": 4.1})
+        sp = cfg["starting_positions"].get(str(slot), {"x": 2.2 if alliance == "blue" else 14.3, "y": 4.1})
         slot_meta[slot] = {
             "robot_slot": slot,
             "team_number": team_num,
@@ -390,7 +453,8 @@ async def _run_cv_loop():
     last_time = start_wall
     fps_smooth = 0.0
     last_dets: dict[int, dict] = {}
-    ocr_interval = max(6, int(native_fps * 0.4))
+    ocr_interval = max(8, int(native_fps * 0.5))
+    max_input_w = 960 if not tracker.use_cuda else 1280
 
     try:
         while session.state in ("running", "paused"):
@@ -404,17 +468,22 @@ async def _run_cv_loop():
             if not ret or full_frame is None:
                 break
 
+            if full_frame.shape[1] > max_input_w:
+                new_h = max(1, int(full_frame.shape[0] * (max_input_w / full_frame.shape[1])))
+                full_frame = cv2.resize(full_frame, (max_input_w, new_h), interpolation=cv2.INTER_AREA)
+
             frame_idx += 1
             target_video_time = frame_idx / native_fps
             elapsed_wall = (time.perf_counter() - start_wall) - pause_offset
 
-            if elapsed_wall - target_video_time > (2.5 / native_fps):
+            if elapsed_wall - target_video_time > (3.0 / native_fps):
+                del full_frame
                 continue
 
-            # קריאת שעון המקצה מתוך מחלקת timer של best.pt
             if frame_idx % ocr_interval == 1:
                 timer_crop, _ = await asyncio.to_thread(tracker.detect_timer_crop, full_frame)
                 await asyncio.to_thread(timer_ocr.read_timer, timer_crop)
+                del timer_crop
 
             if timer_ocr.last_elapsed_sec is not None:
                 match_clock_sec = timer_ocr.last_elapsed_sec
@@ -439,7 +508,9 @@ async def _run_cv_loop():
                 top_view = tracker.crop_top_view(full_frame)
                 top_dets = last_dets
 
-            session.last_top_frame = top_view
+            # שמירת last_top_frame באותה רזולוציה בדיוק שבה רץ המעקב (למניעת סטיית קנה מידה בכיול)
+            session.last_top_frame = top_view.copy()
+
             now = time.perf_counter()
             dt = now - last_time
             last_time = now
@@ -468,7 +539,16 @@ async def _run_cv_loop():
                 foot_y = y2
 
                 if session.h_matrix is not None:
-                    px_2d, py_2d = pixel_to_field_2d(foot_x, foot_y, session.h_matrix, field_l, field_w)
+                    # התאמת קנה מידה אוטומטית אם רזולוציית הפריים שונה מרזולוציית הכיול
+                    if session.calib_dims is not None and (tw != session.calib_dims[0] or th != session.calib_dims[1]):
+                        scale_x = session.calib_dims[0] / max(1, tw)
+                        scale_y = session.calib_dims[1] / max(1, th)
+                        proj_x = foot_x * scale_x
+                        proj_y = foot_y * scale_y
+                    else:
+                        proj_x = foot_x
+                        proj_y = foot_y
+                    px_2d, py_2d = pixel_to_field_2d(proj_x, proj_y, session.h_matrix, field_l, field_w)
                 else:
                     px_2d = round((foot_x / max(1, tw)) * field_l, 2)
                     py_2d = round((foot_y / max(1, th)) * field_w, 2)
@@ -537,11 +617,11 @@ async def _run_cv_loop():
                         )
 
             vis = tracker.draw_view(top_view, top_dets, fps=fps_smooth)
-            max_w = 720 if not tracker.use_cuda else 960
+            max_w = 640 if not tracker.use_cuda else 960
             if vis.shape[1] > max_w:
-                new_h = int(vis.shape[0] * (max_w / vis.shape[1]))
+                new_h = max(1, int(vis.shape[0] * (max_w / vis.shape[1])))
                 vis = cv2.resize(vis, (max_w, new_h), interpolation=cv2.INTER_AREA)
-            jpeg_q = 65 if not tracker.use_cuda else 78
+            jpeg_q = 60 if not tracker.use_cuda else 75
             ok, buf = cv2.imencode(".jpg", vis, [int(cv2.IMWRITE_JPEG_QUALITY), jpeg_q])
             frame_b64 = base64.b64encode(buf.tobytes()).decode("ascii") if ok else None
 
@@ -565,14 +645,32 @@ async def _run_cv_loop():
             }
             await session.broadcast(payload)
 
+            del full_frame, top_view, vis, buf, frame_b64, payload
+            if frame_idx % 40 == 0:
+                gc.collect()
+
             wait_sec = target_video_time - ((time.perf_counter() - start_wall) - pause_offset)
             if wait_sec > 0:
-                await asyncio.sleep(wait_sec)
+                await asyncio.sleep(min(wait_sec, 0.2))
             else:
-                await asyncio.sleep(0.001)
+                await asyncio.sleep(0.01)
 
+    except asyncio.CancelledError:
+        pass
+    except Exception as exc:
+        traceback.print_exc()
+        session.state = "idle"
+        db.update_match_status(match_id, status="error", processing_status=str(exc)[:120])
+        await session.broadcast(
+            {
+                **session.latest_snapshot,
+                "state": "error",
+                "error": str(exc),
+            }
+        )
     finally:
         cap.release()
+        session.last_top_frame = None
         total_dur = max(1.0, frame_idx / native_fps)
         records = []
         for slot in range(1, 7):
@@ -581,15 +679,17 @@ async def _run_cv_loop():
             records.append(m)
 
         db.save_match_results(match_id, records, events_log)
-        session.state = "completed"
+        if session.state != "error":
+            session.state = "completed"
         await session.broadcast(
             {
                 **session.latest_snapshot,
-                "state": "completed",
+                "state": session.state,
                 "robots": {str(k): v for k, v in slot_meta.items()},
                 "events": events_log[-25:],
             }
         )
+        gc.collect()
 
 
 @app.post("/api/live/control")
@@ -597,8 +697,13 @@ async def live_control(action: str):
     if action == "start":
         if session.active_match_id is None or session.match_config is None:
             raise HTTPException(status_code=400, detail="Configure a match before starting.")
-        if session.state == "running":
-            return {"state": session.state}
+        if session.task and not session.task.done():
+            session.state = "idle"
+            session.task.cancel()
+            try:
+                await session.task
+            except Exception:
+                pass
         session.state = "running"
         session.task = asyncio.create_task(_run_cv_loop())
         return {"state": session.state}
@@ -628,17 +733,25 @@ async def api_calibration_sample_frame(video_source: str = "input.mp4"):
     if session.last_top_frame is not None:
         frame = session.last_top_frame
     else:
-        src: int | str = int(video_source) if str(video_source).isdigit() else video_source
-        cap = cv2.VideoCapture(src)
+        cap = _open_video_source(video_source)
         if not cap.isOpened():
             raise HTTPException(status_code=400, detail=f"Cannot open video source: {video_source}")
         ret, full_frame = cap.read()
         cap.release()
         if not ret or full_frame is None:
             raise HTTPException(status_code=400, detail="Failed to read frame from video.")
+
+        session.get_engine_info()
+        use_cuda = bool(session.tracker and session.tracker.use_cuda)
+        max_input_w = 960 if not use_cuda else 1280
+        if full_frame.shape[1] > max_input_w:
+            new_h = max(1, int(full_frame.shape[0] * (max_input_w / full_frame.shape[1])))
+            full_frame = cv2.resize(full_frame, (max_input_w, new_h), interpolation=cv2.INTER_AREA)
+
         top_rel = float(SEASON_CFG.get("video_layout", {}).get("top_crop_rel", 0.75))
         h = full_frame.shape[0]
-        frame = full_frame[: max(1, int(h * top_rel)), :]
+        frame = full_frame[: max(1, int(h * top_rel)), :].copy()
+        del full_frame
 
     h, w = frame.shape[:2]
     ok, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
@@ -659,7 +772,21 @@ async def api_calibrate_homography(req: HomographyCalibRequest):
     fl = float(field_dims.get("length", 16.5))
     fw = float(field_dims.get("width", 8.2))
     real_corners = [[0.0, 0.0], [fl, 0.0], [fl, fw], [0.0, fw]]
-    h = compute_homography(req.image_points, real_corners, out_json="homography_config.json")
+    h = compute_homography(req.image_points, real_corners, out_json=str(HOMOGRAPHY_PATH))
+
+    # שמירת רזולוציית התמונה שעליה בוצע הכיול כדי למנוע סטיית קנה מידה
+    if req.image_width and req.image_height and HOMOGRAPHY_PATH.exists():
+        try:
+            with open(HOMOGRAPHY_PATH, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            saved["image_width"] = int(req.image_width)
+            saved["image_height"] = int(req.image_height)
+            with open(HOMOGRAPHY_PATH, "w", encoding="utf-8") as f:
+                json.dump(saved, f, indent=4)
+            session.calib_dims = (int(req.image_width), int(req.image_height))
+        except Exception:
+            pass
+
     session.h_matrix = h
     return {"calibrated": True}
 

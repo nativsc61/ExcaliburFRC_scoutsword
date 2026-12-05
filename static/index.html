@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SCOUTSOWRD — FRC Autonomous Scouting System</title>
+    <title>SCOUTSOWRD — מערכת סקאוטינג אוטונומית FRC</title>
     <link rel="icon" type="image/png" href="/static/logo.png" />
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
@@ -45,38 +45,57 @@
         <nav class="nav-links" id="navLinks">
           <button class="nav-btn active" data-page="home">
             <span class="nav-icon">⌂</span>
-            <span class="nav-label">Home</span>
+            <span class="nav-label" data-i18n="nav_home">בית</span>
           </button>
           <button class="nav-btn" data-page="dashboard">
             <span class="nav-icon">◫</span>
-            <span class="nav-label">Dashboard</span>
+            <span class="nav-label" data-i18n="nav_dashboard"
+              >לוח בקרה ונתונים</span
+            >
           </button>
           <button class="nav-btn" data-page="live">
             <span class="nav-icon">◉</span>
-            <span class="nav-label">Live Matches</span>
+            <span class="nav-label" data-i18n="nav_live">ניתוח מקצה חי</span>
           </button>
           <button class="nav-btn" data-page="strategy">
             <span class="nav-icon">✦</span>
-            <span class="nav-label">AI Strategy Bot</span>
+            <span class="nav-label" data-i18n="nav_strategy"
+              >יועץ אסטרטגיה AI</span
+            >
           </button>
         </nav>
 
         <div class="sidebar-footer">
           <div class="status-row">
             <span class="status-dot" id="wsDot"></span>
-            <span id="wsStatusText">Connecting...</span>
+            <span id="wsStatusText" data-i18n="status_connecting"
+              >מתחבר...</span
+            >
           </div>
           <div class="status-row">
             <span class="status-dot ok" id="engineDot"></span>
-            <span id="engineStatusText">CV Engine Ready</span>
+            <span id="engineStatusText">מנוע CV מוכן</span>
+          </div>
+          <div class="status-row">
+            <span class="status-dot ok" id="dbDot"></span>
+            <span id="dbStatusText">מסד נתונים</span>
           </div>
           <div class="perf-selector">
-            <label for="perfSelect">Hardware Mode</label>
+            <label for="langSelect" data-i18n="lbl_lang"
+              >שפת ממשק / Language</label
+            >
+            <select id="langSelect">
+              <option value="he" selected>עברית (RTL)</option>
+              <option value="en">English (LTR)</option>
+            </select>
+          </div>
+          <div class="perf-selector">
+            <label for="perfSelect" data-i18n="lbl_hw">מצב ביצועי חומרה</label>
             <select id="perfSelect">
-              <option value="auto">Auto (Adaptive)</option>
-              <option value="eco">Eco (Weak CPU)</option>
-              <option value="balanced">Balanced</option>
-              <option value="high">High (GPU)</option>
+              <option value="auto" data-i18n="hw_auto">אוטומטי (מותאם)</option>
+              <option value="eco" data-i18n="hw_eco">חיסכון (מעבד חלש)</option>
+              <option value="balanced" data-i18n="hw_bal">מאוזן</option>
+              <option value="high" data-i18n="hw_high">גבוה (GPU)</option>
             </select>
           </div>
         </div>
@@ -117,38 +136,56 @@
               </div>
               <div>
                 <div class="hero-badge">
-                  SCOUTSOWRD • SEASON <span id="heroSeason">REBUILT 2026</span>
+                  SCOUTSOWRD • <span data-i18n="season_lbl">עונה</span>
+                  <span id="heroSeason">REBUILT 2026</span>
                 </div>
-                <h1 style="margin-top: 4px">
-                  SCOUTSOWRD — Autonomous FRC Scouting Platform
+                <h1 style="margin-top: 4px" data-i18n="hero_title">
+                  SCOUTSOWRD — מערכת סקאוטינג וטלמטריה אוטונומית ל-FRC
                 </h1>
               </div>
             </div>
-            <p class="hero-desc">
-              Real-time computer vision tracking, automatic match timer OCR
-              synchronization, 2D homography field projection, automated foul
-              &amp; mobility telemetry, and evidence-backed alliance strategy —
-              running 100% locally.
+            <p class="hero-desc" data-i18n="hero_desc">
+              מעקב ראייה ממוחשבת בזמן אמת, קריאת שעון מקצה אוטומטית, מיפוי
+              דו-ממדי למגרש, זיהוי עבירות ומפות חום, ואסטרטגיית בריתות מבוססת
+              נתונים המסונכרנת לענן בין כל מחשבי הקבוצה.
             </p>
             <div class="hero-actions">
-              <button class="btn-primary" id="btnHeroNewMatch">
-                + Start New Match
+              <button
+                class="btn-primary"
+                id="btnHeroNewMatch"
+                data-i18n="btn_start_match"
+              >
+                + התחל מקצה חדש
               </button>
-              <button class="btn-secondary" id="btnHeroDashboard">
-                Open Dashboard
+              <button
+                class="btn-secondary"
+                id="btnHeroDashboard"
+                data-i18n="btn_open_dash"
+              >
+                פתח לוח בקרה
               </button>
             </div>
             <div class="hero-status-strip">
               <div class="mini-stat">
-                <span class="mini-label">Local Processing</span>
-                <span class="mini-val" id="homeHardwareVal">Detecting...</span>
+                <span class="mini-label" data-i18n="stat_hw">עיבוד מקומי</span>
+                <span class="mini-val" id="homeHardwareVal">מזהה...</span>
               </div>
               <div class="mini-stat">
-                <span class="mini-label">2D Homography</span>
-                <span class="mini-val" id="homeCalibVal">Checking...</span>
+                <span class="mini-label" data-i18n="stat_db"
+                  >חיבור מסד נתונים</span
+                >
+                <span class="mini-val" id="homeDbVal">בודק...</span>
               </div>
               <div class="mini-stat">
-                <span class="mini-label">Recorded Matches</span>
+                <span class="mini-label" data-i18n="stat_calib"
+                  >כיול מגרש 2D</span
+                >
+                <span class="mini-val" id="homeCalibVal">בודק...</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label" data-i18n="stat_matches"
+                  >מקצים שנשמרו</span
+                >
                 <span class="mini-val" id="homeMatchCount">0</span>
               </div>
             </div>
@@ -156,16 +193,19 @@
 
           <div class="home-recent glass-panel">
             <div class="section-header">
-              <h2>Recent Recorded Matches</h2>
-              <button class="btn-ghost" data-nav-target="dashboard">
-                View All History →
+              <h2 data-i18n="recent_matches_title">מקצים אחרונים שנרשמו</h2>
+              <button
+                class="btn-ghost"
+                data-nav-target="dashboard"
+                data-i18n="view_all_hist"
+              >
+                לכל היסטוריית המקצים ←
               </button>
             </div>
             <div id="homeRecentList" class="recent-list">
-              <div class="empty-state">
-                No recorded matches yet. Click
-                <strong>Start New Match</strong> to configure and analyze your
-                first match.
+              <div class="empty-state" data-i18n="no_matches_home">
+                עדיין לא נרשמו מקצים. לחץ על <strong>התחל מקצה חדש</strong> כדי
+                להגדיר ולנתח מקצה.
               </div>
             </div>
           </div>
@@ -175,57 +215,67 @@
         <section class="page" id="page-dashboard">
           <div class="page-header">
             <div>
-              <h1>SCOUTSOWRD Analytics Dashboard</h1>
-              <p class="page-sub">
-                Empirical telemetry aggregated from locally saved matches
+              <h1 data-i18n="dash_title">לוח בקרה ואנליטיקת סקאוטינג</h1>
+              <p class="page-sub" data-i18n="dash_sub">
+                נתוני טלמטריה אמפיריים המסונכרנים מכלל המחשבים המחוברים
               </p>
             </div>
-            <button class="btn-primary" id="btnDashNewMatch">
-              + New Match
+            <button
+              class="btn-primary"
+              id="btnDashNewMatch"
+              data-i18n="btn_new_match"
+            >
+              + מקצה חדש
             </button>
           </div>
 
           <div class="kpi-grid" id="dashKpiGrid">
             <div class="kpi-card glass-panel">
-              <span class="kpi-label">Matches Recorded</span
+              <span class="kpi-label" data-i18n="kpi_matches">מקצים שנשמרו</span
               ><span class="kpi-val" id="kpiMatches">0</span>
             </div>
             <div class="kpi-card glass-panel">
-              <span class="kpi-label">Teams Analyzed</span
+              <span class="kpi-label" data-i18n="kpi_teams">קבוצות שנותחו</span
               ><span class="kpi-val" id="kpiTeams">0</span>
             </div>
             <div class="kpi-card glass-panel">
-              <span class="kpi-label">Robots Tracked</span
+              <span class="kpi-label" data-i18n="kpi_robots">רובוטים במעקב</span
               ><span class="kpi-val" id="kpiRobots">0</span>
             </div>
             <div class="kpi-card glass-panel">
-              <span class="kpi-label">Scouting Events</span
+              <span class="kpi-label" data-i18n="kpi_events"
+                >אירועי סקאוטינג</span
               ><span class="kpi-val" id="kpiEvents">0</span>
             </div>
             <div class="kpi-card glass-panel">
-              <span class="kpi-label">Current Event Matches</span
+              <span class="kpi-label" data-i18n="kpi_ev_matches"
+                >מקצים באירוע הנוכחי</span
               ><span class="kpi-val" id="kpiEventMatches">0</span>
             </div>
           </div>
 
           <div id="dashEmptyState" class="glass-panel empty-state-large">
-            <h3>No Scouting Data Recorded Yet</h3>
-            <p>
-              All statistics on this dashboard are generated strictly from real
-              recorded matches. Configure and run a match in
-              <strong>Live Matches</strong> to populate team comparisons,
-              discipline metrics, and field heatmaps.
+            <h3 data-i18n="empty_dash_title">עדיין לא נרשמו נתוני סקאוטינג</h3>
+            <p data-i18n="empty_dash_desc">
+              כל הסטטיסטיקות בלוח הבקרה מופקות אך ורק ממקצים אמיתיים שנשמרו.
+              הגדר והפעל מקצה בלשונית <strong>ניתוח מקצה חי</strong>.
             </p>
-            <button class="btn-primary" id="btnEmptyGoLive">
-              Configure First Match
+            <button
+              class="btn-primary"
+              id="btnEmptyGoLive"
+              data-i18n="btn_cfg_first"
+            >
+              הגדר מקצה ראשון
             </button>
           </div>
 
           <div id="dashDataContainer" class="hidden">
             <div class="glass-panel panel-pad" style="margin-bottom: 16px">
               <div class="section-header">
-                <h2>Team Performance Analytics Charts</h2>
-                <span class="pill">CV Telemetry Comparison</span>
+                <h2 data-i18n="charts_title">גרפים להשוואת ביצועי קבוצות</h2>
+                <span class="pill" data-i18n="charts_pill"
+                  >השוואת טלמטריית CV</span
+                >
               </div>
               <div class="dash-two-col">
                 <div class="field-canvas-wrap" style="padding: 10px">
@@ -248,24 +298,26 @@
             <div class="dash-two-col">
               <div class="glass-panel panel-pad">
                 <div class="section-header">
-                  <h2>Saved Match History</h2>
+                  <h2 data-i18n="saved_matches_title">
+                    היסטוריית מקצים שמורים
+                  </h2>
                   <input
                     type="text"
                     id="matchSearchInput"
                     class="glass-input"
-                    placeholder="Filter by match # or team..."
+                    placeholder="סנן לפי מספר מקצה או קבוצה..."
                   />
                 </div>
                 <div class="table-wrap">
                   <table class="glass-table" id="matchesTable">
                     <thead>
                       <tr>
-                        <th>Match</th>
-                        <th>Blue Alliance</th>
-                        <th>Red Alliance</th>
-                        <th>Date</th>
-                        <th>Status</th>
-                        <th>Verification</th>
+                        <th data-i18n="th_match">מקצה</th>
+                        <th data-i18n="th_blue">ברית כחולה</th>
+                        <th data-i18n="th_red">ברית אדומה</th>
+                        <th data-i18n="th_date">תאריך</th>
+                        <th data-i18n="th_status">סטטוס</th>
+                        <th data-i18n="th_ver">אימות</th>
                       </tr>
                     </thead>
                     <tbody></tbody>
@@ -275,18 +327,18 @@
 
               <div class="glass-panel panel-pad">
                 <div class="section-header">
-                  <h2>Team Telemetry Comparison</h2>
+                  <h2 data-i18n="team_comp_title">השוואת טלמטריה בין קבוצות</h2>
                 </div>
                 <div class="table-wrap">
                   <table class="glass-table" id="teamsTable">
                     <thead>
                       <tr>
-                        <th>Team</th>
-                        <th>Matches</th>
-                        <th>Avg Travel (m)</th>
-                        <th>Avg Speed</th>
-                        <th>CV Fouls/M</th>
-                        <th>Discipline</th>
+                        <th data-i18n="th_team">קבוצה</th>
+                        <th data-i18n="th_mp">מקצים</th>
+                        <th data-i18n="th_dist">מרחק ממוצע (מ׳)</th>
+                        <th data-i18n="th_spd">מהירות ממוצעת</th>
+                        <th data-i18n="th_fouls">עבירות/מקצה</th>
+                        <th data-i18n="th_disc">משמעת</th>
                       </tr>
                     </thead>
                     <tbody></tbody>
@@ -301,9 +353,8 @@
               style="margin-top: 16px"
             >
               <div class="section-header">
-                <h2 id="detailTitle">
-                  Select a saved match above to inspect full robot breakdown
-                  &amp; heatmap
+                <h2 id="detailTitle" data-i18n="detail_prompt">
+                  בחר מקצה מהטבלה למעלה כדי להציג פירוט רובוטים ומפת חום
                 </h2>
                 <div
                   id="heatmapControls"
@@ -314,7 +365,8 @@
                     for="heatmapRobotSelect"
                     class="muted"
                     style="margin: 0"
-                    >Robot Heatmap:</label
+                    data-i18n="lbl_heatmap_robot"
+                    >מפת חום לרובוט:</label
                   >
                   <select
                     id="heatmapRobotSelect"
@@ -350,107 +402,160 @@
         <section class="page" id="page-live">
           <div class="page-header">
             <div>
-              <h1>Live Match Scouting Workstation</h1>
-              <p class="page-sub" id="liveSubHeader">
-                Pre-match configuration required before tracking
+              <h1 data-i18n="live_title">עמדת סקאוטינג וניתוח מקצה חי</h1>
+              <p class="page-sub" id="liveSubHeader" data-i18n="live_sub">
+                נדרשת הגדרת מקצה לפני תחילת המעקב
               </p>
             </div>
             <div class="header-actions" style="display: flex; gap: 10px">
-              <button class="btn-secondary" id="btnOpenCalibModal">
-                ⌖ Calibrate 2D Field
+              <button
+                class="btn-secondary"
+                id="btnOpenCalibModal"
+                data-i18n="btn_calib"
+              >
+                ⌖ כיול מגרש 2D
               </button>
-              <button class="btn-secondary" id="btnOpenConfigModal">
-                Configure New Match
+              <button
+                class="btn-secondary"
+                id="btnOpenConfigModal"
+                data-i18n="btn_cfg_match"
+              >
+                הגדרת מקצה חדש
               </button>
             </div>
           </div>
 
-          <!-- 50% / 50% Workstation Split -->
           <div class="live-split">
-            <!-- LEFT PANEL (50%): Video & Match Telemetry -->
             <div class="live-col glass-panel">
               <div class="panel-topbar">
                 <div class="match-badges">
-                  <span class="badge-gold" id="liveMatchBadge">NO MATCH</span>
-                  <span class="badge-phase" id="livePhaseBadge">PRE-MATCH</span>
+                  <span class="badge-gold" id="liveMatchBadge">ללא מקצה</span>
+                  <span class="badge-phase" id="livePhaseBadge">טרום-מקצה</span>
                   <span
                     class="timer-display"
                     id="liveTimer"
-                    title="Synced from best.pt timer detection"
+                    title="מסונכרן מזיהוי הטיימר במודל best.pt"
                     >--:--</span
                   >
                 </div>
                 <div class="telemetry-pills">
-                  <span class="pill" id="liveTimerSourcePill">Timer: Auto</span>
+                  <span class="pill" id="liveTimerSourcePill"
+                    >טיימר: אוטומטי</span
+                  >
                   <span class="pill" id="liveFpsPill">0.0 FPS</span>
-                  <span class="pill" id="liveConfPill">Conf: 0%</span>
+                  <span class="pill" id="liveConfPill">ביטחון: 0%</span>
                 </div>
               </div>
 
               <div class="alliance-banner">
                 <div class="alliance-strip blue">
-                  <strong>BLUE:</strong> <span id="liveBlueList">—</span>
+                  <strong data-i18n="lbl_blue_short">כחול:</strong>
+                  <span id="liveBlueList">—</span>
                 </div>
                 <div class="alliance-strip red">
-                  <strong>RED:</strong> <span id="liveRedList">—</span>
+                  <strong data-i18n="lbl_red_short">אדום:</strong>
+                  <span id="liveRedList">—</span>
                 </div>
               </div>
 
               <div class="video-stage" id="videoStage">
                 <img id="liveVideoImg" alt="Live Match Feed" class="hidden" />
                 <div id="videoPlaceholder" class="video-placeholder">
-                  <p>
-                    Configure the 6 participating teams and starting positions
-                    to initialize live CV tracking.
+                  <p data-i18n="stage_placeholder">
+                    הגדר את 6 הקבוצות המשתתפות ואת עמדות הפתיחה שלהן כדי להתחיל
+                    מעקב ראייה ממוחשבת.
                   </p>
-                  <button class="btn-primary" id="btnStageConfigure">
-                    + Configure Match
+                  <button
+                    class="btn-primary"
+                    id="btnStageConfigure"
+                    data-i18n="btn_cfg_match_plus"
+                  >
+                    + הגדר מקצה
                   </button>
                 </div>
               </div>
 
               <div class="control-bar">
-                <button class="btn-primary" id="btnStartMatch" disabled>
-                  ▶ Start
+                <button
+                  class="btn-primary"
+                  id="btnStartMatch"
+                  disabled
+                  data-i18n="ctrl_start"
+                >
+                  ▶ התחל
                 </button>
-                <button class="btn-secondary" id="btnPauseMatch" disabled>
-                  ❚❚ Pause
+                <button
+                  class="btn-secondary"
+                  id="btnPauseMatch"
+                  disabled
+                  data-i18n="ctrl_pause"
+                >
+                  ❚❚ השהה
                 </button>
-                <button class="btn-secondary" id="btnResumeMatch" disabled>
-                  ↻ Resume
+                <button
+                  class="btn-secondary"
+                  id="btnResumeMatch"
+                  disabled
+                  data-i18n="ctrl_resume"
+                >
+                  ↻ המשך
                 </button>
-                <button class="btn-danger" id="btnStopMatch" disabled>
-                  ■ Stop &amp; Save
+                <button
+                  class="btn-danger"
+                  id="btnStopMatch"
+                  disabled
+                  data-i18n="ctrl_stop"
+                >
+                  ■ עצור ושמור בענן
                 </button>
               </div>
 
               <div class="event-feed">
-                <div class="feed-title">
-                  Detected Scouting Events (Synced with Match Timer)
+                <div class="feed-title" data-i18n="events_feed_title">
+                  אירועי סקאוטינג שזוהו (מסונכרן עם שעון המקצה)
                 </div>
                 <div id="liveEventsList" class="feed-items">
-                  <div class="muted">No events detected yet.</div>
+                  <div class="muted" data-i18n="no_events_yet">
+                    טרם זוהו אירועים.
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- RIGHT PANEL (50%): Interactive 2D FRC Field Map -->
             <div class="live-col glass-panel">
               <div class="panel-topbar">
-                <span class="panel-title"
-                  >Interactive 2D FRC Field (16.5m × 8.2m)</span
+                <span class="panel-title" data-i18n="field_2d_title"
+                  >מפת מגרש FRC דו-ממדית (16.5מ׳ × 8.2מ׳)</span
                 >
                 <div class="layer-tabs" id="fieldLayerTabs">
-                  <button class="layer-btn active" data-layer="live">
-                    Live
+                  <button
+                    class="layer-btn active"
+                    data-layer="live"
+                    data-i18n="layer_live"
+                  >
+                    חי
                   </button>
-                  <button class="layer-btn" data-layer="trails">
-                    Trajectories
+                  <button
+                    class="layer-btn"
+                    data-layer="trails"
+                    data-i18n="layer_trails"
+                  >
+                    מסלולים
                   </button>
-                  <button class="layer-btn" data-layer="heatmap">
-                    Density
+                  <button
+                    class="layer-btn"
+                    data-layer="heatmap"
+                    data-i18n="layer_heat"
+                  >
+                    צפיפות
                   </button>
-                  <button class="layer-btn" data-layer="events">Events</button>
+                  <button
+                    class="layer-btn"
+                    data-layer="events"
+                    data-i18n="layer_ev"
+                  >
+                    אירועים
+                  </button>
                 </div>
               </div>
 
@@ -459,9 +564,8 @@
               </div>
 
               <div class="robot-inspector" id="robotInspector">
-                <div class="muted">
-                  Click any robot on the 2D field to inspect live telemetry and
-                  position metrics.
+                <div class="muted" data-i18n="inspector_hint">
+                  לחץ על רובוט כלשהו במפת המגרש כדי להציג נתוני טלמטריה חיים.
                 </div>
               </div>
             </div>
@@ -472,10 +576,12 @@
         <section class="page" id="page-strategy">
           <div class="page-header">
             <div>
-              <h1>SCOUTSOWRD AI Strategy Workstation</h1>
-              <p class="page-sub">
-                Evidence-grounded tactical recommendations and field paths from
-                stored scouting telemetry
+              <h1 data-i18n="strat_title">
+                יועץ אסטרטגיית בריתות AI — SCOUTSOWRD
+              </h1>
+              <p class="page-sub" data-i18n="strat_sub">
+                המלצות טקטיות ונתיבי מגרש המבוססים על כלל נתוני הסקאוטינג
+                השמורים
               </p>
             </div>
           </div>
@@ -483,33 +589,43 @@
           <div class="strategy-setup glass-panel panel-pad">
             <div class="strategy-form-grid">
               <div>
-                <label>Our Alliance</label>
+                <label data-i18n="lbl_our_alliance">הברית שלנו</label>
                 <select id="stratOurAlliance" class="glass-input">
-                  <option value="blue">Blue Alliance</option>
-                  <option value="red">Red Alliance</option>
+                  <option value="blue" data-i18n="opt_blue">
+                    הברית הכחולה
+                  </option>
+                  <option value="red" data-i18n="opt_red">הברית האדומה</option>
                 </select>
               </div>
               <div>
-                <label>Our 3 Teams (comma separated)</label>
+                <label data-i18n="lbl_our_teams"
+                  >3 הקבוצות שלנו (מופרדות בפסיק)</label
+                >
                 <input
                   type="text"
                   id="stratOurTeams"
                   class="glass-input"
-                  placeholder="e.g. 254, 1678, 118"
+                  placeholder="לדוגמה: 254, 1678, 118"
                 />
               </div>
               <div>
-                <label>Opposing 3 Teams (comma separated)</label>
+                <label data-i18n="lbl_opp_teams"
+                  >3 קבוצות היריב (מופרדות בפסיק)</label
+                >
                 <input
                   type="text"
                   id="stratOppTeams"
                   class="glass-input"
-                  placeholder="e.g. 1323, 2056, 2910"
+                  placeholder="לדוגמה: 1323, 2056, 2910"
                 />
               </div>
               <div class="align-end">
-                <button class="btn-primary" id="btnGenerateStrategy">
-                  Generate Strategy
+                <button
+                  class="btn-primary"
+                  id="btnGenerateStrategy"
+                  data-i18n="btn_gen_strat"
+                >
+                  צור תוכנית אסטרטגית
                 </button>
               </div>
             </div>
@@ -518,16 +634,18 @@
           <div class="strategy-split">
             <div class="glass-panel panel-pad">
               <div class="section-header">
-                <h2>Tactical Briefing</h2>
-                <span class="pill" id="stratEpistemicBadge"
-                  >Awaiting Input</span
+                <h2 data-i18n="briefing_title">תדריך טקטי</h2>
+                <span
+                  class="pill"
+                  id="stratEpistemicBadge"
+                  data-i18n="awaiting_input"
+                  >ממתין לנתונים</span
                 >
               </div>
               <div id="strategyBriefingBody" class="strategy-body">
-                <div class="empty-state">
-                  Enter your alliance and opposing alliance team numbers above
-                  to generate an evidence-backed strategy report and drawn field
-                  routes.
+                <div class="empty-state" data-i18n="strat_empty">
+                  הזן את מספרי הקבוצות של הברית שלנו ושל היריב למעלה כדי להפיק
+                  דוח אסטרטגיה ומסלולי תנועה על המגרש.
                 </div>
               </div>
 
@@ -538,16 +656,24 @@
                     type="text"
                     id="stratChatInput"
                     class="glass-input"
-                    placeholder="Ask: Which robot is strongest in auto? What are opponent weaknesses?"
+                    placeholder="שאל: איזה רובוט הכי חזק באוטונומי? מה החולשות של היריב?"
                   />
-                  <button class="btn-primary" id="btnSendChat">Ask</button>
+                  <button
+                    class="btn-primary"
+                    id="btnSendChat"
+                    data-i18n="btn_ask"
+                  >
+                    שאל
+                  </button>
                 </div>
               </div>
             </div>
 
             <div class="glass-panel panel-pad">
               <div class="section-header">
-                <h2>Visual Strategy Map &amp; Tactical Paths (2D Field)</h2>
+                <h2 data-i18n="strat_map_title">
+                  מפת אסטרטגיה חזותית ומסלולים טקטיים
+                </h2>
               </div>
               <div class="field-canvas-wrap">
                 <canvas
@@ -567,36 +693,36 @@
     <div class="modal-backdrop hidden" id="configModal">
       <div class="modal-card glass-panel">
         <div class="section-header">
-          <h2>New Match Configuration (Mandatory)</h2>
+          <h2 data-i18n="cfg_modal_title">הגדרת מקצה חדש (חובה)</h2>
           <button class="btn-ghost" id="btnCloseConfigModal">✕</button>
         </div>
 
         <div class="modal-grid">
           <div class="form-section">
-            <h3>1. Match &amp; Video Source</h3>
+            <h3 data-i18n="cfg_sec1">1. פרטי מקצה ומקור וידאו</h3>
             <div class="form-row">
               <div>
-                <label>Match Number *</label>
+                <label data-i18n="cfg_match_num">מספר מקצה *</label>
                 <input
                   type="text"
                   id="cfgMatchNum"
                   class="glass-input"
-                  placeholder="e.g. Q12"
+                  placeholder="לדוגמה: Q12"
                 />
               </div>
               <div>
-                <label>Event Name</label>
+                <label data-i18n="cfg_event">שם התחרות / אירוע</label>
                 <input
                   type="text"
                   id="cfgEventName"
                   class="glass-input"
-                  placeholder="e.g. Israel District #1"
+                  placeholder="לדוגמה: Israel District #1"
                 />
               </div>
             </div>
             <div class="form-row">
               <div>
-                <label>FRC Season</label>
+                <label data-i18n="cfg_season">עונת FRC</label>
                 <input
                   type="text"
                   id="cfgSeason"
@@ -605,7 +731,9 @@
                 />
               </div>
               <div>
-                <label>Video File Path / Camera Index</label>
+                <label data-i18n="cfg_vid_src"
+                  >נתיב קובץ וידאו / אינדקס מצלמה</label
+                >
                 <input
                   type="text"
                   id="cfgVideoSource"
@@ -616,82 +744,81 @@
             </div>
             <div class="form-row">
               <label class="file-upload-label">
-                Or Upload Match Video (.mp4):
+                <span data-i18n="cfg_upload">או העלה סרטון מקצה (.mp4):</span>
                 <input type="file" id="cfgVideoUpload" accept="video/*" />
               </label>
             </div>
 
-            <h3>2. Participating Teams (Manual Entry)</h3>
+            <h3 data-i18n="cfg_sec2">2. קבוצות משתתפות (הזנה ידנית)</h3>
             <div class="alliances-inputs">
               <div class="alliance-box blue">
-                <h4>Blue Alliance</h4>
+                <h4 data-i18n="opt_blue">הברית הכחולה</h4>
                 <input
                   type="number"
                   id="blueTeam1"
                   class="glass-input team-in"
-                  placeholder="Blue 1 Team #"
+                  placeholder="כחול 1 - מספר קבוצה"
                 />
                 <input
                   type="number"
                   id="blueTeam2"
                   class="glass-input team-in"
-                  placeholder="Blue 2 Team #"
+                  placeholder="כחול 2 - מספר קבוצה"
                 />
                 <input
                   type="number"
                   id="blueTeam3"
                   class="glass-input team-in"
-                  placeholder="Blue 3 Team #"
+                  placeholder="כחול 3 - מספר קבוצה"
                 />
               </div>
               <div class="alliance-box red">
-                <h4>Red Alliance</h4>
+                <h4 data-i18n="opt_red">הברית האדומה</h4>
                 <input
                   type="number"
                   id="redTeam1"
                   class="glass-input team-in"
-                  placeholder="Red 1 Team #"
+                  placeholder="אדום 1 - מספר קבוצה"
                 />
                 <input
                   type="number"
                   id="redTeam2"
                   class="glass-input team-in"
-                  placeholder="Red 2 Team #"
+                  placeholder="אדום 2 - מספר קבוצה"
                 />
                 <input
                   type="number"
                   id="redTeam3"
                   class="glass-input team-in"
-                  placeholder="Red 3 Team #"
+                  placeholder="אדום 3 - מספר קבוצה"
                 />
               </div>
             </div>
           </div>
 
           <div class="form-section">
-            <h3>3. Assign Starting Positions on 2D Field</h3>
-            <p class="muted">
-              Select a robot slot below, then click its starting position on the
-              2D field:
+            <h3 data-i18n="cfg_sec3">3. קביעת עמדות פתיחה על מפת המגרש</h3>
+            <p class="muted" data-i18n="cfg_sec3_desc">
+              בחר משבצת רובוט למטה, ולאחר מכן לחץ על נקודת ההתחלה שלו במגרש:
             </p>
             <div class="slot-selector" id="startSlotSelector">
               <button type="button" class="slot-btn blue active" data-slot="1">
-                Blue 1
+                כחול 1
               </button>
               <button type="button" class="slot-btn blue" data-slot="2">
-                Blue 2
+                כחול 2
               </button>
               <button type="button" class="slot-btn blue" data-slot="3">
-                Blue 3
+                כחול 3
               </button>
               <button type="button" class="slot-btn red" data-slot="4">
-                Red 1
+                אדום 1
               </button>
               <button type="button" class="slot-btn red" data-slot="5">
-                Red 2
+                אדום 2
               </button>
               <button type="button" class="slot-btn red" data-slot="6">
-                Red 3
+                אדום 3
               </button>
             </div>
             <div class="field-canvas-wrap">
@@ -702,9 +829,19 @@
         </div>
 
         <div class="modal-footer">
-          <button class="btn-secondary" id="btnCancelConfig">Cancel</button>
-          <button class="btn-primary" id="btnConfirmConfig">
-            Confirm &amp; Initialize Tracking
+          <button
+            class="btn-secondary"
+            id="btnCancelConfig"
+            data-i18n="btn_cancel"
+          >
+            ביטול
+          </button>
+          <button
+            class="btn-primary"
+            id="btnConfirmConfig"
+            data-i18n="btn_confirm_cfg"
+          >
+            אשר והתחל מעקב
           </button>
         </div>
       </div>
@@ -714,19 +851,21 @@
     <div class="modal-backdrop hidden" id="calibModal">
       <div class="modal-card glass-panel">
         <div class="section-header">
-          <h2>2D Field Homography Calibration</h2>
+          <h2 data-i18n="calib_modal_title">
+            כיול פרספקטיבה דו-ממדית (Homography)
+          </h2>
           <button class="btn-ghost" id="btnCloseCalibModal">✕</button>
         </div>
-        <p class="muted" style="margin-bottom: 10px">
-          Click the <strong>4 outer corners</strong> of the playable field
-          carpet in exact order: <strong>1. Top-Left (Blue)</strong> →
-          <strong>2. Top-Right (Red)</strong> →
-          <strong>3. Bottom-Right (Red)</strong> →
-          <strong>4. Bottom-Left (Blue)</strong>.
+        <p class="muted" style="margin-bottom: 10px" data-i18n="calib_instr">
+          לחץ על <strong>4 פינות המגרש החיצוניות</strong> בסדר הבא:
+          <strong>1. שמאל-למעלה (כחול)</strong> ←
+          <strong>2. ימין-למעלה (אדום)</strong> ←
+          <strong>3. ימין-למטה (אדום)</strong> ←
+          <strong>4. שמאל-למטה (כחול)</strong>.
         </p>
         <div class="form-row" style="align-items: end">
           <div>
-            <label>Video Source for Frame Capture</label>
+            <label data-i18n="calib_vid_lbl">מקור וידאו לדגימת תמונה</label>
             <input
               type="text"
               id="calibVideoPath"
@@ -735,11 +874,19 @@
             />
           </div>
           <div style="display: flex; gap: 8px">
-            <button class="btn-secondary" id="btnLoadCalibFrame">
-              Load Frame
+            <button
+              class="btn-secondary"
+              id="btnLoadCalibFrame"
+              data-i18n="btn_load_frame"
+            >
+              טען פריים
             </button>
-            <button class="btn-secondary" id="btnResetCalibPoints">
-              Reset Points
+            <button
+              class="btn-secondary"
+              id="btnResetCalibPoints"
+              data-i18n="btn_reset_pts"
+            >
+              אפס נקודות
             </button>
           </div>
         </div>
@@ -747,12 +894,23 @@
           <canvas id="calibCanvas" width="960" height="405"></canvas>
         </div>
         <div id="calibStatusLabel" class="muted" style="margin-top: 8px">
-          Points selected: 0 / 4
+          נקודות שנבחרו: 0 / 4
         </div>
         <div class="modal-footer">
-          <button class="btn-secondary" id="btnCancelCalib">Cancel</button>
-          <button class="btn-primary" id="btnSaveCalib" disabled>
-            Save 2D Calibration
+          <button
+            class="btn-secondary"
+            id="btnCancelCalib"
+            data-i18n="btn_cancel"
+          >
+            ביטול
+          </button>
+          <button
+            class="btn-primary"
+            id="btnSaveCalib"
+            disabled
+            data-i18n="btn_save_calib"
+          >
+            שמור כיול 2D
           </button>
         </div>
       </div>

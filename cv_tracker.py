@@ -1,8 +1,12 @@
 import os
+from typing import Any
+
 import cv2
 import numpy as np
 import torch
+import torchvision
 from ultralytics import YOLO
+from ultralytics.engine.results import Results
 
 
 TOP_CROP_REL = 0.75
@@ -11,6 +15,13 @@ TARGET_CLASSES = {
     "BLUE_BUMPER": "blue",
     "RED_BUMPER": "red",
 }
+
+
+def _to_numpy(val: Any) -> np.ndarray:
+    """ממיר בצורה בטוחה Tensor של PyTorch או מערך NumPy למערך NumPy."""
+    if isinstance(val, torch.Tensor):
+        return val.detach().cpu().numpy()
+    return np.asarray(val)
 
 
 class FastBumperReID:
@@ -274,7 +285,7 @@ class TopCamBumperTracker:
     def crop_top_view(self, full_frame: np.ndarray) -> np.ndarray:
         h = full_frame.shape[0]
         split_y = max(1, min(h, int(h * self.top_crop_rel)))
-        return full_frame[:split_y, :]
+        return full_frame[:split_y, :].copy()
 
     def detect_timer_crop(self, full_frame: np.ndarray) -> tuple[np.ndarray | None, list[float] | None]:
         """מאתר את אזור הטיימר מתוך הפריים המלא בעזרת מחלקת timer במודל best.pt"""
@@ -282,30 +293,37 @@ class TopCamBumperTracker:
             return None, None
 
         if self.cached_timer_bbox is None:
-            res = self.model.predict(
+            results: Any = self.model.predict(
                 full_frame,
-                conf=0.25,
-                imgsz=self.imgsz,
+                conf=0.15,
+                imgsz=640,
                 classes=list(self.timer_cls_ids),
                 device=self.device,
                 half=self.half,
                 verbose=False,
-            )[0]
-            if res.boxes is not None and len(res.boxes) > 0:
-                best_idx = int(torch.argmax(res.boxes.conf).item())
-                self.cached_timer_bbox = [float(v) for v in res.boxes.xyxy[best_idx].cpu().numpy()]
+            )
+            res: Results | None = (
+                results[0] if isinstance(results, list) and results else next(iter(results), None)
+            )
+            if res is not None and res.boxes is not None and len(res.boxes) > 0:
+                confs_np = _to_numpy(res.boxes.conf)
+                xyxy_np = _to_numpy(res.boxes.xyxy)
+                best_idx = int(np.argmax(confs_np))
+                self.cached_timer_bbox = [float(v) for v in xyxy_np[best_idx]]
 
         if self.cached_timer_bbox is None:
             return None, None
 
         fh, fw = full_frame.shape[:2]
         x1, y1, x2, y2 = map(int, self.cached_timer_bbox)
-        x1 = max(0, min(fw - 1, x1 - 4))
-        y1 = max(0, min(fh - 1, y1 - 4))
-        x2 = max(x1 + 1, min(fw, x2 + 4))
-        y2 = max(y1 + 1, min(fh, y2 + 4))
+        pad_x = max(6, int((x2 - x1) * 0.08))
+        pad_y = max(6, int((y2 - y1) * 0.12))
+        x1 = max(0, min(fw - 1, x1 - pad_x))
+        y1 = max(0, min(fh - 1, y1 - pad_y))
+        x2 = max(x1 + 1, min(fw, x2 + pad_x))
+        y2 = max(y1 + 1, min(fh, y2 + pad_y))
         crop = full_frame[y1:y2, x1:x2]
-        return (crop if crop.size > 0 else None), self.cached_timer_bbox
+        return (crop.copy() if crop.size > 0 else None), self.cached_timer_bbox
 
     def process_frame(self, full_frame: np.ndarray) -> tuple[np.ndarray, dict[int, dict]]:
         self.id_mgr.start_frame()
@@ -314,7 +332,7 @@ class TopCamBumperTracker:
         if self.model is None or not self.allowed_cls_ids:
             return top_view, {}
 
-        res = self.model.track(
+        results: Any = self.model.track(
             top_view,
             persist=True,
             tracker=self.tracker_cfg,
@@ -325,17 +343,24 @@ class TopCamBumperTracker:
             device=self.device,
             half=self.half,
             verbose=False,
-        )[0]
+        )
+        res: Results | None = (
+            results[0] if isinstance(results, list) and results else next(iter(results), None)
+        )
 
         top_dets: dict[int, dict] = {}
         active_ids: set[int] = set()
 
-        boxes = res.boxes
+        boxes = res.boxes if res is not None else None
         if boxes is not None and len(boxes) > 0:
-            xyxy = boxes.xyxy.cpu().numpy()
-            confs = boxes.conf.cpu().numpy()
-            clss = boxes.cls.int().cpu().numpy()
-            ids = boxes.id.int().cpu().numpy() if boxes.id is not None else np.arange(10000, 10000 + len(boxes))
+            xyxy = _to_numpy(boxes.xyxy)
+            confs = _to_numpy(boxes.conf)
+            clss = _to_numpy(boxes.cls).astype(int)
+            ids = (
+                _to_numpy(boxes.id).astype(int)
+                if boxes.id is not None
+                else np.arange(10000, 10000 + len(boxes), dtype=int)
+            )
 
             items = list(zip(xyxy, ids, confs, clss))
             items.sort(

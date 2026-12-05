@@ -1,6 +1,27 @@
 const FIELD_L = 16.5;
 const FIELD_W = 8.2;
 
+const fieldBgImg = new Image();
+let fieldBgLoaded = false;
+
+fieldBgImg.onload = () => {
+  fieldBgLoaded = true;
+  renderLiveField();
+  renderStrategyField();
+  renderSetupField();
+  if (inspectedMatchData) {
+    const sel = document.getElementById("heatmapRobotSelect");
+    renderDetailRobotHeatmap(Number(sel ? sel.value : 0));
+  }
+};
+
+fieldBgImg.onerror = () => {
+  console.error("Missing field image at /static/field_2026.png");
+};
+
+fieldBgImg.src = "/static/field_2026.png?v=2026";
+
+let currentLang = "he";
 let currentTelemetry = null;
 let activeFieldLayer = "live";
 let selectedRobotSlot = null;
@@ -16,6 +37,249 @@ let startingPositions = {
 let latestStrategyOverlays = [];
 let latestStrategyPaths = [];
 let inspectedMatchData = null;
+
+const I18N = {
+  he: {
+    nav_home: "בית",
+    nav_dashboard: "לוח בקרה ונתונים",
+    nav_live: "ניתוח מקצה חי",
+    nav_strategy: "יועץ אסטרטגיה AI",
+    status_connecting: "מתחבר...",
+    lbl_lang: "שפת ממשק / Language",
+    lbl_hw: "מצב ביצועי חומרה",
+    hw_auto: "אוטומטי (מותאם)",
+    hw_eco: "חיסכון (מעבד חלש)",
+    hw_bal: "מאוזן",
+    hw_high: "גבוה (GPU)",
+    season_lbl: "עונה",
+    hero_title: "SCOUTSOWRD — מערכת סקאוטינג וטלמטריה אוטונומית ל-FRC",
+    hero_desc:
+      "מעקב ראייה ממוחשבת בזמן אמת, קריאת שעון מקצה אוטומטית, מיפוי דו-ממדי למגרש, זיהוי עבירות ומפות חום, ואסטרטגיית בריתות מבוססת נתונים המסונכרנת לענן בין כל מחשבי הקבוצה.",
+    btn_start_match: "+ התחל מקצה חדש",
+    btn_open_dash: "פתח לוח בקרה",
+    stat_hw: "עיבוד מקומי",
+    stat_db: "חיבור מסד נתונים",
+    stat_calib: "כיול מגרש 2D",
+    stat_matches: "מקצים שנשמרו",
+    recent_matches_title: "מקצים אחרונים שנרשמו",
+    view_all_hist: "לכל היסטוריית המקצים ←",
+    no_matches_home:
+      "עדיין לא נרשמו מקצים. לחץ על <strong>התחל מקצה חדש</strong> כדי להגדיר ולנתח מקצה.",
+    dash_title: "לוח בקרה ואנליטיקת סקאוטינג",
+    dash_sub: "נתוני טלמטריה אמפיריים המסונכרנים מכלל המחשבים המחוברים",
+    btn_new_match: "+ מקצה חדש",
+    kpi_matches: "מקצים שנשמרו",
+    kpi_teams: "קבוצות שנותחו",
+    kpi_robots: "רובוטים במעקב",
+    kpi_events: "אירועי סקאוטינג",
+    kpi_ev_matches: "מקצים באירוע הנוכחי",
+    empty_dash_title: "עדיין לא נרשמו נתוני סקאוטינג",
+    empty_dash_desc:
+      "כל הסטטיסטיקות בלוח הבקרה מופקות אך ורק ממקצים אמיתיים שנשמרו. הגדר והפעל מקצה בלשונית <strong>ניתוח מקצה חי</strong>.",
+    btn_cfg_first: "הגדר מקצה ראשון",
+    charts_title: "גרפים להשוואת ביצועי קבוצות",
+    charts_pill: "השוואת טלמטריית CV",
+    saved_matches_title: "היסטוריית מקצים שמורים",
+    th_match: "מקצה",
+    th_blue: "ברית כחולה",
+    th_red: "ברית אדומה",
+    th_date: "תאריך",
+    th_status: "סטטוס",
+    th_ver: "אימות",
+    team_comp_title: "השוואת טלמטריה בין קבוצות",
+    th_team: "קבוצה",
+    th_mp: "מקצים",
+    th_dist: "מרחק ממוצע (מ׳)",
+    th_spd: "מהירות ממוצעת",
+    th_fouls: "עבירות/מקצה",
+    th_disc: "משמעת",
+    detail_prompt: "בחר מקצה מהטבלה למעלה כדי להציג פירוט רובוטים ומפת חום",
+    lbl_heatmap_robot: "מפת חום לרובוט:",
+    live_title: "עמדת סקאוטינג וניתוח מקצה חי",
+    live_sub: "נדרשת הגדרת מקצה לפני תחילת המעקב",
+    btn_calib: "⌖ כיול מגרש 2D",
+    btn_cfg_match: "הגדרת מקצה חדש",
+    lbl_blue_short: "כחול:",
+    lbl_red_short: "אדום:",
+    stage_placeholder:
+      "הגדר את 6 הקבוצות המשתתפות ואת עמדות הפתיחה שלהן כדי להתחיל מעקב ראייה ממוחשבת.",
+    btn_cfg_match_plus: "+ הגדר מקצה",
+    ctrl_start: "▶ התחל",
+    ctrl_pause: "❚❚ השהה",
+    ctrl_resume: "↻ המשך",
+    ctrl_stop: "■ עצור ושמור בענן",
+    events_feed_title: "אירועי סקאוטינג שזוהו (מסונכרן עם שעון המקצה)",
+    no_events_yet: "טרם זוהו אירועים.",
+    field_2d_title: "מפת מגרש REBUILT 2026 דו-ממדית (16.5מ׳ × 8.2מ׳)",
+    layer_live: "חי",
+    layer_trails: "מסלולים",
+    layer_heat: "צפיפות",
+    layer_ev: "אירועים",
+    inspector_hint:
+      "לחץ על רובוט כלשהו במפת המגרש כדי להציג נתוני טלמטריה חיים.",
+    strat_title: "יועץ אסטרטגיית בריתות AI — SCOUTSOWRD",
+    strat_sub:
+      "המלצות טקטיות ונתיבי מגרש המבוססים על כלל נתוני הסקאוטינג השמורים",
+    lbl_our_alliance: "הברית שלנו",
+    opt_blue: "הברית הכחולה",
+    opt_red: "הברית האדומה",
+    lbl_our_teams: "3 הקבוצות שלנו (מופרדות בפסיק)",
+    lbl_opp_teams: "3 קבוצות היריב (מופרדות בפסיק)",
+    btn_gen_strat: "צור תוכנית אסטרטגית",
+    briefing_title: "תדריך טקטי",
+    awaiting_input: "ממתין לנתונים",
+    strat_empty:
+      "הזן את מספרי הקבוצות של הברית שלנו ושל היריב למעלה כדי להפיק דוח אסטרטגיה ומסלולי תנועה על המגרש.",
+    btn_ask: "שאל",
+    strat_map_title: "מפת אסטרטגיה חזותית ומסלולים טקטיים",
+    cfg_modal_title: "הגדרת מקצה חדש (חובה)",
+    cfg_sec1: "1. פרטי מקצה ומקור וידאו",
+    cfg_match_num: "מספר מקצה *",
+    cfg_event: "שם התחרות / אירוע",
+    cfg_season: "עונת FRC",
+    cfg_vid_src: "נתיב קובץ וידאו / אינדקס מצלמה",
+    cfg_upload: "או העלה סרטון מקצה (.mp4):",
+    cfg_sec2: "2. קבוצות משתתפות (הזנה ידנית)",
+    cfg_sec3: "3. קביעת עמדות פתיחה על מפת המגרש",
+    cfg_sec3_desc:
+      "בחר משבצת רובוט למטה, ולאחר מכן לחץ על נקודת ההתחלה שלו במגרש:",
+    btn_cancel: "ביטול",
+    btn_confirm_cfg: "אשר והתחל מעקב",
+    calib_modal_title: "כיול פרספקטיבה דו-ממדית (Homography)",
+    calib_vid_lbl: "מקור וידאו לדגימת תמונה",
+    btn_load_frame: "טען פריים",
+    btn_reset_pts: "אפס נקודות",
+    btn_save_calib: "שמור כיול 2D",
+  },
+  en: {
+    nav_home: "Home",
+    nav_dashboard: "Dashboard",
+    nav_live: "Live Matches",
+    nav_strategy: "AI Strategy Bot",
+    status_connecting: "Connecting...",
+    lbl_lang: "Language / שפה",
+    lbl_hw: "Hardware Mode",
+    hw_auto: "Auto (Adaptive)",
+    hw_eco: "Eco (Weak CPU)",
+    hw_bal: "Balanced",
+    hw_high: "High (GPU)",
+    season_lbl: "SEASON",
+    hero_title: "SCOUTSOWRD — Autonomous FRC Scouting Platform",
+    hero_desc:
+      "Real-time computer vision tracking, automatic match timer OCR synchronization, 2D homography field projection, heatmaps, and cloud-synced alliance strategy across all team computers.",
+    btn_start_match: "+ Start New Match",
+    btn_open_dash: "Open Dashboard",
+    stat_hw: "Local Processing",
+    stat_db: "Database Sync",
+    stat_calib: "2D Homography",
+    stat_matches: "Recorded Matches",
+    recent_matches_title: "Recent Recorded Matches",
+    view_all_hist: "View All History →",
+    no_matches_home:
+      "No recorded matches yet. Click <strong>Start New Match</strong> to configure and analyze your first match.",
+    dash_title: "Scouting Analytics Dashboard",
+    dash_sub: "Empirical telemetry synced across all connected computers",
+    btn_new_match: "+ New Match",
+    kpi_matches: "Matches Recorded",
+    kpi_teams: "Teams Analyzed",
+    kpi_robots: "Robots Tracked",
+    kpi_events: "Scouting Events",
+    kpi_ev_matches: "Current Event Matches",
+    empty_dash_title: "No Scouting Data Recorded Yet",
+    empty_dash_desc:
+      "All statistics on this dashboard are generated strictly from real recorded matches. Configure and run a match in <strong>Live Matches</strong>.",
+    btn_cfg_first: "Configure First Match",
+    charts_title: "Team Performance Analytics Charts",
+    charts_pill: "CV Telemetry Comparison",
+    saved_matches_title: "Saved Match History",
+    th_match: "Match",
+    th_blue: "Blue Alliance",
+    th_red: "Red Alliance",
+    th_date: "Date",
+    th_status: "Status",
+    th_ver: "Verification",
+    team_comp_title: "Team Telemetry Comparison",
+    th_team: "Team",
+    th_mp: "Matches",
+    th_dist: "Avg Travel (m)",
+    th_spd: "Avg Speed",
+    th_fouls: "CV Fouls/M",
+    th_disc: "Discipline",
+    detail_prompt:
+      "Select a saved match above to inspect full robot breakdown & heatmap",
+    lbl_heatmap_robot: "Robot Heatmap:",
+    live_title: "Live Match Scouting Workstation",
+    live_sub: "Pre-match configuration required before tracking",
+    btn_calib: "⌖ Calibrate 2D Field",
+    btn_cfg_match: "Configure New Match",
+    lbl_blue_short: "BLUE:",
+    lbl_red_short: "RED:",
+    stage_placeholder:
+      "Configure the 6 participating teams and starting positions to initialize live CV tracking.",
+    btn_cfg_match_plus: "+ Configure Match",
+    ctrl_start: "▶ Start",
+    ctrl_pause: "❚❚ Pause",
+    ctrl_resume: "↻ Resume",
+    ctrl_stop: "■ Stop & Save",
+    events_feed_title: "Detected Scouting Events (Synced with Match Timer)",
+    no_events_yet: "No events detected yet.",
+    field_2d_title: "Interactive 2D REBUILT 2026 Field (16.5m × 8.2m)",
+    layer_live: "Live",
+    layer_trails: "Trajectories",
+    layer_heat: "Density",
+    layer_ev: "Events",
+    inspector_hint:
+      "Click any robot on the 2D field to inspect live telemetry and position metrics.",
+    strat_title: "SCOUTSOWRD AI Strategy Workstation",
+    strat_sub:
+      "Evidence-grounded tactical recommendations and field paths from stored scouting telemetry",
+    lbl_our_alliance: "Our Alliance",
+    opt_blue: "Blue Alliance",
+    opt_red: "Red Alliance",
+    lbl_our_teams: "Our 3 Teams (comma separated)",
+    lbl_opp_teams: "Opposing 3 Teams (comma separated)",
+    btn_gen_strat: "Generate Strategy",
+    briefing_title: "Tactical Briefing",
+    awaiting_input: "Awaiting Input",
+    strat_empty:
+      "Enter your alliance and opposing alliance team numbers above to generate an evidence-backed strategy report and drawn field routes.",
+    btn_ask: "Ask",
+    strat_map_title: "Visual Strategy Map & Tactical Paths (2D Field)",
+    cfg_modal_title: "New Match Configuration (Mandatory)",
+    cfg_sec1: "1. Match & Video Source",
+    cfg_match_num: "Match Number *",
+    cfg_event: "Event Name",
+    cfg_season: "FRC Season",
+    cfg_vid_src: "Video File Path / Camera Index",
+    cfg_upload: "Or Upload Match Video (.mp4):",
+    cfg_sec2: "2. Participating Teams (Manual Entry)",
+    cfg_sec3: "3. Assign Starting Positions on 2D Field",
+    cfg_sec3_desc:
+      "Select a robot slot below, then click its starting position on the 2D field:",
+    btn_cancel: "Cancel",
+    btn_confirm_cfg: "Confirm & Initialize Tracking",
+    calib_modal_title: "2D Field Homography Calibration",
+    calib_vid_lbl: "Video Source for Frame Capture",
+    btn_load_frame: "Load Frame",
+    btn_reset_pts: "Reset Points",
+    btn_save_calib: "Save 2D Calibration",
+  },
+};
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+  const dict = I18N[lang] || I18N.he;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (dict[key]) el.innerHTML = dict[key];
+  });
+}
+
+document.getElementById("langSelect").addEventListener("change", (e) => {
+  applyLanguage(e.target.value);
+});
 
 // Navigation
 function switchPage(pageId) {
@@ -52,9 +316,13 @@ async function refreshSystemStatus() {
     document.getElementById("heroSeason").textContent = eng.season;
     document.getElementById("engineStatusText").textContent = eng.hardware;
     document.getElementById("homeHardwareVal").textContent = eng.hardware;
+    document.getElementById("dbStatusText").textContent =
+      eng.db_mode || "DB Ready";
+    document.getElementById("homeDbVal").textContent =
+      eng.db_mode || "DB Ready";
     document.getElementById("homeCalibVal").textContent = eng.calibrated
-      ? "Calibrated"
-      : "Default Grid";
+      ? "מכויל (Calibrated)"
+      : "רשת ברירת מחדל";
     document.getElementById("perfSelect").value = eng.performance_mode;
   } catch (err) {
     console.error("Status error", err);
@@ -78,12 +346,13 @@ function connectWebSocket() {
 
   ws.onopen = () => {
     wsDot.classList.add("ok");
-    wsText.textContent = "Local Backend Online";
+    wsText.textContent = currentLang === "he" ? "מנוע מחובר" : "Engine Online";
   };
 
   ws.onclose = () => {
     wsDot.classList.remove("ok");
-    wsText.textContent = "Reconnecting...";
+    wsText.textContent =
+      currentLang === "he" ? "מתחבר מחדש..." : "Reconnecting...";
     setTimeout(connectWebSocket, 2000);
   };
 
@@ -96,21 +365,33 @@ function connectWebSocket() {
   };
 }
 
-// Draw Base 2D FRC Field
+// Draw Base 2D FRC Field (REBUILT 2026 Image — Flipped Horizontally: Blue Left, Red Right)
 function drawBaseField(canvas) {
+  if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  const grad = ctx.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0, "#0A235A");
-  grad.addColorStop(0.5, "#0B1D47");
-  grad.addColorStop(1, "#3A1328");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
+  if (fieldBgLoaded && fieldBgImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.translate(w, h);
+    ctx.scale(-1, -1);
+    ctx.drawImage(fieldBgImg, 0, 0, w, h);
+    ctx.restore();
 
-  ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.fillStyle = "rgba(5, 13, 34, 0.22)";
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, "#0A235A");
+    grad.addColorStop(0.5, "#0B1D47");
+    grad.addColorStop(1, "#3A1328");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
   ctx.lineWidth = 1;
   for (let mx = 1.5; mx < FIELD_L; mx += 1.5) {
     const px = (mx / FIELD_L) * w;
@@ -127,24 +408,7 @@ function drawBaseField(canvas) {
     ctx.stroke();
   }
 
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.5, 0);
-  ctx.lineTo(w * 0.5, h);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(43, 127, 255, 0.16)";
-  ctx.fillRect(0, h * 0.18, w * 0.19, h * 0.64);
-  ctx.strokeStyle = "rgba(43, 127, 255, 0.65)";
-  ctx.strokeRect(1, 1, w * 0.27, h - 2);
-
-  ctx.fillStyle = "rgba(240, 68, 68, 0.16)";
-  ctx.fillRect(w * 0.81, h * 0.18, w * 0.19, h * 0.64);
-  ctx.strokeStyle = "rgba(240, 68, 68, 0.65)";
-  ctx.strokeRect(w * 0.73, 1, w * 0.27 - 1, h - 2);
-
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.65)";
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, w - 2, h - 2);
 }
@@ -307,7 +571,7 @@ document
 
     if (!res.ok) {
       const err = await res.json();
-      errBox.textContent = err.detail || "Invalid match configuration.";
+      errBox.textContent = err.detail || "הגדרת מקצה לא תקינה.";
       errBox.classList.remove("hidden");
       return;
     }
@@ -315,13 +579,13 @@ document
     closeConfigModal();
     document.getElementById("btnStartMatch").disabled = false;
     document.getElementById("liveMatchBadge").textContent =
-      `MATCH ${payload.match_number}`;
+      `מקצה ${payload.match_number}`;
     document.getElementById("liveBlueList").textContent =
       payload.blue_teams.join(" • ");
     document.getElementById("liveRedList").textContent =
       payload.red_teams.join(" • ");
     document.getElementById("liveSubHeader").textContent =
-      `Configured Match ${payload.match_number} — Ready to start CV tracking`;
+      `מקצה ${payload.match_number} הוגדר — מוכן להתחלת מעקב`;
   });
 
 // Live Controls
@@ -355,7 +619,7 @@ function updateLiveWorkstation(msg) {
 
   if (msg.match_number) {
     document.getElementById("liveMatchBadge").textContent =
-      `MATCH ${msg.match_number}`;
+      `מקצה ${msg.match_number}`;
     document.getElementById("liveBlueList").textContent = (
       msg.blue_teams || []
     ).join(" • ");
@@ -366,23 +630,17 @@ function updateLiveWorkstation(msg) {
 
   document.getElementById("livePhaseBadge").textContent =
     msg.phase || "PRE-MATCH";
-  document.getElementById("livePhaseBadge").textContent =
-    msg.phase || "PRE-MATCH";
   document.getElementById("liveTimer").textContent =
     msg.timer_display || `${Number(msg.match_time_sec || 0).toFixed(1)}s`;
   const timerPill = document.getElementById("liveTimerSourcePill");
   if (timerPill) {
     timerPill.textContent =
-      msg.timer_source === "best.pt_timer" ? "Timer: CV Sync" : "Timer: Video";
+      msg.timer_source === "best.pt_timer" ? "טיימר: CV Sync" : "טיימר: וידאו";
   }
   document.getElementById("liveFpsPill").textContent =
     `${Number(msg.fps || 0).toFixed(1)} FPS`;
   document.getElementById("liveConfPill").textContent =
-    `Conf: ${Math.round((msg.avg_confidence || 0) * 100)}%`;
-  document.getElementById("liveFpsPill").textContent =
-    `${Number(msg.fps || 0).toFixed(1)} FPS`;
-  document.getElementById("liveConfPill").textContent =
-    `Conf: ${Math.round((msg.avg_confidence || 0) * 100)}%`;
+    `ביטחון: ${Math.round((msg.avg_confidence || 0) * 100)}%`;
 
   const img = document.getElementById("liveVideoImg");
   const ph = document.getElementById("videoPlaceholder");
@@ -399,7 +657,7 @@ function updateLiveWorkstation(msg) {
       .reverse()
       .map(
         (e) =>
-          `<div><strong>[${e.timestamp_sec}s | ${e.phase}]</strong> Team ${e.team_number}: ${e.event_type}</div>`,
+          `<div><strong>[${e.timestamp_sec}s | ${e.phase}]</strong> קבוצה ${e.team_number}: ${e.event_type}</div>`,
       )
       .join("");
   }
@@ -448,9 +706,9 @@ function renderLiveField() {
         else ctx.lineTo(p.x, p.y);
       });
       ctx.strokeStyle = isBlue
-        ? "rgba(43, 127, 255, 0.55)"
-        : "rgba(240, 68, 68, 0.55)";
-      ctx.lineWidth = activeFieldLayer === "trails" ? 3 : 1.8;
+        ? "rgba(43, 127, 255, 0.75)"
+        : "rgba(240, 68, 68, 0.75)";
+      ctx.lineWidth = activeFieldLayer === "trails" ? 3.2 : 2;
       ctx.stroke();
     }
 
@@ -460,8 +718,8 @@ function renderLiveField() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
         ctx.fillStyle = isBlue
-          ? "rgba(43, 127, 255, 0.08)"
-          : "rgba(240, 68, 68, 0.08)";
+          ? "rgba(43, 127, 255, 0.12)"
+          : "rgba(240, 68, 68, 0.12)";
         ctx.fill();
       });
     }
@@ -528,15 +786,15 @@ function updateRobotInspector() {
     !currentTelemetry ||
     !currentTelemetry.robots[selectedRobotSlot]
   ) {
-    box.innerHTML = `<div class="muted">Click any robot on the 2D field to inspect live telemetry and position metrics.</div>`;
+    box.innerHTML = `<div class="muted">${I18N[currentLang].inspector_hint}</div>`;
     return;
   }
   const r = currentTelemetry.robots[selectedRobotSlot];
   box.innerHTML = `
-    <strong>Team ${r.team_number} (${r.alliance.toUpperCase()})</strong> •
-    Position: (${r.pos_x}m, ${r.pos_y}m) •
-    Distance Traveled: <strong>${Number(r.distance_traveled_m).toFixed(1)}m</strong> •
-    CV Fouls Observed: <strong>${r.fouls_detected}</strong>
+    <strong>קבוצה ${r.team_number} (${r.alliance.toUpperCase()})</strong> •
+    מיקום: (${r.pos_x}m, ${r.pos_y}m) •
+    מרחק נסיעה: <strong>${Number(r.distance_traveled_m).toFixed(1)}m</strong> •
+    עבירות CV: <strong>${r.fouls_detected}</strong>
   `;
 }
 
@@ -562,9 +820,9 @@ async function loadDashboard() {
       .map(
         (m) => `
         <div class="recent-card" onclick="switchPage('dashboard')">
-          <strong>Match ${m.match_number}</strong> <span class="muted">(${m.match_date})</span><br/>
-          <span style="color:#7FB2FF">Blue: ${m.blue_teams.join(", ")}</span><br/>
-          <span style="color:#FCA5A5">Red: ${m.red_teams.join(", ")}</span>
+          <strong>מקצה ${m.match_number}</strong> <span class="muted">(${m.match_date})</span><br/>
+          <span style="color:#7FB2FF">כחול: ${m.blue_teams.join(", ")}</span><br/>
+          <span style="color:#FCA5A5">אדום: ${m.red_teams.join(", ")}</span>
         </div>`,
       )
       .join("");
@@ -629,14 +887,18 @@ async function loadDashboard() {
 function renderDashboardCharts(teams) {
   drawBarChart(
     document.getElementById("teamDistanceChart"),
-    "Average Match Travel Distance (m)",
+    currentLang === "he"
+      ? "מרחק נסיעה ממוצע במקצה (מטרים)"
+      : "Average Match Travel Distance (m)",
     teams.slice(0, 8),
     (t) => t.avg_distance_m,
     "#38BDF8",
   );
   drawBarChart(
     document.getElementById("teamDisciplineChart"),
-    "Discipline & Clean Play Rating (%)",
+    currentLang === "he"
+      ? "דירוג משמעת ומשחק נקי (%)"
+      : "Discipline & Clean Play Rating (%)",
     teams.slice(0, 8),
     (t) => t.consistency_pct,
     "#D4AF37",
@@ -655,12 +917,7 @@ function drawBarChart(canvas, title, items, valueFn, barColor) {
   ctx.textAlign = "left";
   ctx.fillText(title, 12, 20);
 
-  if (!items || items.length === 0) {
-    ctx.fillStyle = "#A9B8D4";
-    ctx.font = "12px sans-serif";
-    ctx.fillText("No recorded team data yet.", 12, 50);
-    return;
-  }
+  if (!items || items.length === 0) return;
 
   const maxVal = Math.max(10, ...items.map(valueFn));
   const padLeft = 36;
@@ -703,15 +960,15 @@ async function inspectMatchDetail(matchId) {
   inspectedMatchData = m;
 
   document.getElementById("detailTitle").textContent =
-    `Match ${m.match_number} — Robot Breakdown & Heatmap (${m.verification_status})`;
+    `מקצה ${m.match_number} — פירוט רובוטים ומפת חום`;
   document.getElementById("detailBody").innerHTML = (m.robots || [])
     .map(
       (r, idx) => `
       <div class="robot-stat-card ${r.alliance}" style="cursor:pointer;" onclick="selectHeatmapRobot(${idx})">
-        <strong>Team #${r.team_number} (${r.alliance.toUpperCase()})</strong>
-        <div class="muted">Start: (${r.start_x}m, ${r.start_y}m)</div>
-        <div>Distance: <strong>${r.distance_traveled_m}m</strong> (${r.avg_speed_mps} m/s)</div>
-        <div>CV Fouls: <strong>${r.fouls_detected}</strong></div>
+        <strong>קבוצה #${r.team_number} (${r.alliance.toUpperCase()})</strong>
+        <div class="muted">התחלה: (${r.start_x}m, ${r.start_y}m)</div>
+        <div>מרחק: <strong>${r.distance_traveled_m}m</strong> (${r.avg_speed_mps} m/s)</div>
+        <div>עבירות CV: <strong>${r.fouls_detected}</strong></div>
       </div>`,
     )
     .join("");
@@ -761,7 +1018,7 @@ function renderDetailRobotHeatmap(robotIndex) {
 
   const legend = document.getElementById("detailHeatmapLegend");
   if (trail.length === 0) {
-    legend.textContent = `No recorded trajectory points for Team #${robot.team_number} in this match.`;
+    legend.textContent = `אין נקודות מסלול מתועדות עבור קבוצה #${robot.team_number} במקצה זה.`;
     return;
   }
 
@@ -771,8 +1028,8 @@ function renderDetailRobotHeatmap(robotIndex) {
     const p = fieldToPx(canvas, pt[0], pt[1]);
     const radius = 26;
     const grad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, radius);
-    grad.addColorStop(0, "rgba(255, 65, 20, 0.22)");
-    grad.addColorStop(0.5, "rgba(255, 190, 0, 0.10)");
+    grad.addColorStop(0, "rgba(255, 65, 20, 0.25)");
+    grad.addColorStop(0.5, "rgba(255, 190, 0, 0.12)");
     grad.addColorStop(1, "rgba(0, 140, 255, 0.0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -788,8 +1045,8 @@ function renderDetailRobotHeatmap(robotIndex) {
       if (i === 0) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
     });
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+    ctx.lineWidth = 1.8;
     ctx.stroke();
   }
 
@@ -815,7 +1072,7 @@ function renderDetailRobotHeatmap(robotIndex) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  legend.innerHTML = `Showing heatmap for <strong>Team #${robot.team_number}</strong> (${trail.length} samples) • <span style="color:#22C55E">● Start</span> • <span style="color:#F3D674">● End</span> • Bright red/yellow zones indicate high dwell time.`;
+  legend.innerHTML = `מציג מפת חום עבור <strong>קבוצה #${robot.team_number}</strong> (${trail.length} דגימות) • <span style="color:#22C55E">● התחלה</span> • <span style="color:#F3D674">● סיום</span> • אזורים אדומים/צהובים מצביעים על זמן שהייה ממושך.`;
 }
 
 // Homography Calibration
@@ -850,10 +1107,10 @@ function renderCalibCanvas() {
   }
 
   const cornerNames = [
-    "1: Top-Left",
-    "2: Top-Right",
-    "3: Bottom-Right",
-    "4: Bottom-Left",
+    "1: שמאל-למעלה",
+    "2: ימין-למעלה",
+    "3: ימין-למטה",
+    "4: שמאל-למטה",
   ];
   calibPoints.forEach((pt, idx) => {
     const cx = (pt[0] / calibImgDims.w) * canvas.width;
@@ -872,7 +1129,7 @@ function renderCalibCanvas() {
   });
 
   document.getElementById("calibStatusLabel").textContent =
-    `Points selected: ${calibPoints.length} / 4`;
+    `נקודות שנבחרו: ${calibPoints.length} / 4`;
   document.getElementById("btnSaveCalib").disabled = calibPoints.length !== 4;
 }
 
@@ -883,7 +1140,7 @@ async function loadCalibSampleFrame() {
     `/api/calibration/sample-frame?video_source=${encodeURIComponent(src)}`,
   );
   if (!res.ok) {
-    alert("Could not load video frame. Check the file path.");
+    alert("לא ניתן לטעון פריים מהווידאו. בדוק את נתיב הקובץ.");
     return;
   }
   const data = await res.json();
@@ -1040,22 +1297,21 @@ document
     });
     const st = await res.json();
     document.getElementById("stratEpistemicBadge").textContent =
-      st.epistemic_label || "Strategy Ready";
+      st.epistemic_label || "אסטרטגיה מוכנה";
 
     const body = document.getElementById("strategyBriefingBody");
     body.innerHTML = `
-    <div class="strat-block"><h4>Overview</h4><p>${st.summary}</p></div>
-    <div class="strat-block"><h4>Recommended Robot Roles</h4>${
+    <div class="strat-block"><h4>סקירה כללית</h4><p>${st.summary}</p></div>
+    <div class="strat-block"><h4>תפקידי רובוטים מומלצים</h4>${
       (st.roles || [])
         .map(
           (r) =>
             `<div><strong>#${r.team_number} — ${r.role}</strong> (${r.evidence_type}): ${r.rationale}</div>`,
         )
-        .join("") || "No roles yet."
+        .join("") || "אין נתונים עדיין."
     }</div>
-    <div class="strat-block"><h4>Autonomous &amp; Teleop Plan</h4><p><strong>Auto:</strong> ${st.auto_strategy}</p><p><strong>Teleop:</strong> ${st.teleop_strategy}</p></div>
-    <div class="strat-block"><h4>Opponent Weaknesses &amp; Threats</h4><p>${(st.opponent_weaknesses || []).join(" ")}</p><p>${(st.threats || []).join(" ")}</p></div>
-    <div class="strat-block"><h4>Expected Performance &amp; Uncertainty</h4><p>${JSON.stringify(st.expected_performance)}</p></div>
+    <div class="strat-block"><h4>תוכנית אוטונומי וטלאופ</h4><p><strong>Auto:</strong> ${st.auto_strategy}</p><p><strong>Teleop:</strong> ${st.teleop_strategy}</p></div>
+    <div class="strat-block"><h4>חולשות ואיומי היריב</h4><p>${(st.opponent_weaknesses || []).join(" ")}</p><p>${(st.threats || []).join(" ")}</p></div>
   `;
 
     latestStrategyOverlays = st.field_overlays || [];
@@ -1088,6 +1344,7 @@ document.getElementById("btnSendChat").addEventListener("click", async () => {
 });
 
 // Init
+applyLanguage("he");
 refreshSystemStatus();
 connectWebSocket();
 loadDashboard();
