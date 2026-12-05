@@ -11,6 +11,8 @@ Full-stack local AI scouting platform combining real-time Computer Vision (`YOLO
    ```
 3. Start the local server:
    ```bash
-   python app.py
+   python desktop_app.py
    ```
-4. Open **`http://localhost:8000`** in your browser.
+
+   creating a firebase_key.json file with the firebase key inside it
+
