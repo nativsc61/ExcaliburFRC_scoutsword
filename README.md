@@ -14,5 +14,6 @@ Full-stack local AI scouting platform combining real-time Computer Vision (`YOLO
    python desktop_app.py
    ```
 
-   creating a firebase_key.json file with the firebase key inside it
+   creating a firebase_key.json file with the firebase key inside it is needed
+   
 
