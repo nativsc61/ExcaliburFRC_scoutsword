@@ -1,9 +1,3 @@
-
-dist/
-build/
-*.exe
-*.spec
-
 *.dll
 firebase_key.json
 *.db-shm
